@@ -9,8 +9,8 @@
 
 | Name | Student ID | Email | Role |
 | :--- | :--- | :--- | :--- |
-| Omar Mahmoud | *(ID)* | omar.ashraf.hamed2017@gmail.com | Representative |
-| Member 2 | *(ID)* | *(Email)* | Team Member |
+| Omar Mahmoud | 202400725 | omar.ashraf.hamed2017@gmail.com | Representative |
+| Ahmad Magdy | 202400517 | s-ahmad.elmetwally@zewailcity.edu.eg | Team Member |
 | Member 3 | *(ID)* | *(Email)* | Team Member |
 | Member 4 | *(ID)* | *(Email)* | Team Member |
 
