@@ -6,8 +6,8 @@
 
 # [PH-12] Flask App Initialization, Blueprint Registration, Error Handlers & Scheduler Boot
 # What needs to be built here:
-# - Initialize Flask application instance and apply Config (Development / Testing / Production).
-# - Configure CORS for FRONTEND_ORIGIN with supports_credentials=True for session cookies.
+# - Initialize Flask application instance (serving src/views/ HTML/CSS/JS static views) and apply Config.
+# - Configure CORS / same-origin session cookie rules for browser fetch requests.
 # - Ensure UPLOAD_FOLDER (/uploads and /uploads/avatars) exists on startup and add safe file-serving route.
 # - Register Phase 4 Controller Blueprints via src.controllers.register_blueprints(app):
 #   AuthController (/api/auth), StudentController (/api/students), EventController (/api/events),

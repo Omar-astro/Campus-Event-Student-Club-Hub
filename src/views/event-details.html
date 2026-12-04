@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_standard" name="shell-type"/>
+  <title>Zewail Pulse - Event Details &amp; Roster</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-background": "#131b2e", "surface-variant": "#dae2fd",
+            "secondary-container": "#76f4e0", "surface-container-highest": "#dae2fd", "on-primary": "#ffffff",
+            "surface": "#faf8ff", "primary-container": "#0b2545", "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-space-lg">
+      <div class="flex items-center gap-space-xl flex-shrink-0">
+        <a class="flex items-center gap-space-sm group" href="dashboard.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="font-caption text-caption text-on-surface-variant tracking-wider uppercase leading-none mt-1">Student Hub</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full">
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="dashboard.html">Dashboard</a>
+          <a class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full" href="events.html">Events Board</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
+      <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-28 pb-space-xl px-margin flex-1">
+    <div class="max-w-[1440px] mx-auto flex flex-col gap-space-lg">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-on-surface-variant font-caption">
+          <a class="hover:text-primary" href="dashboard.html">Student Hub</a> / <a class="hover:text-primary" href="events.html">Events Board</a> / <span class="text-primary font-semibold" id="breadcrumbEventTitle"></span>
+        </div>
+        <a class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low text-primary font-label-sm font-semibold" href="events.html">
+          <span class="material-symbols-outlined text-[16px]">arrow_back</span> Back to Events Feed
+        </a>
+      </div>
+
+      <!-- [PH-54] Event Showcase Banner, Derived Capacity Meter, Registration/Bookmark Actions, Fast Pass Modal & Officer Roster (FR-06, FR-07, FR-08)
+           What needs to be built here:
+           - Hydrate hero banner (#eventTitle, #eventDescription, #eventCategoryBadge, #eventScheduleText,
+             #eventVenueText, #eventHostLink -> "University Administration" when club_id is NULL) from GET /api/events/:id.
+           - Hydrate derived capacity meter (#detailCapacityCount, #detailCapacityBar, Open/Full status badge).
+           - Wire #eventDetailRegisterBtn (Register / Withdraw / disabled when Full), #eventDetailBookmarkBtn (FR-08),
+             and #fastPassModal showing unique Digital Ticket ticketCode.
+           - Show #officerRosterPanel ONLY when current student is an active officer of host club (FR-07):
+             render attendee rows with Present / Absent check-in toggles wired to PATCH /api/events/:id/roster/:regId.
+           - Note: Event Q&A threads (FR-14) are deferred to Phase 5.
+      -->
+      <section class="p-space-xl bg-primary-container text-on-primary rounded-2xl relative overflow-hidden shadow-xl">
+        <div class="relative z-10 flex flex-col gap-space-md">
+          <div class="flex flex-wrap items-center justify-between gap-space-sm">
+            <div class="flex flex-wrap items-center gap-2" id="eventDetailBadges"><!-- [PH-54] Category, Major & Term badges --></div>
+            <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="eventCapacityStatusBadge"><!-- [PH-54] Open / Full badge --></span>
+          </div>
+          <h1 class="font-headline-xl text-3xl md:text-4xl font-bold text-on-primary" id="eventTitle"><!-- [PH-54] Event title --></h1>
+          <p class="font-body-lg text-primary-fixed-dim max-w-4xl" id="eventDescription"><!-- [PH-54] Event description --></p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-space-sm">
+            <div class="p-space-sm bg-primary/60 rounded-xl"><span class="font-caption text-primary-fixed-dim uppercase block">Date &amp; Time</span><span class="font-label-sm font-semibold" id="eventScheduleText"></span></div>
+            <div class="p-space-sm bg-primary/60 rounded-xl"><span class="font-caption text-primary-fixed-dim uppercase block">Campus Venue</span><span class="font-label-sm font-semibold" id="eventVenueText"></span></div>
+            <div class="p-space-sm bg-primary/60 rounded-xl"><span class="font-caption text-primary-fixed-dim uppercase block">Host Organization</span><a class="font-label-sm text-secondary-fixed font-semibold" href="#" id="eventHostLink"></a></div>
+          </div>
+
+          <div class="p-space-md bg-primary/70 rounded-xl flex flex-col gap-2 mt-2">
+            <div class="flex justify-between items-center font-label-sm">
+              <span class="text-primary-fixed-dim">Derived Capacity Status:</span>
+              <span class="text-secondary-fixed font-bold font-mono" id="detailCapacityCount"></span>
+            </div>
+            <div class="w-full h-2.5 bg-surface-container-highest/20 rounded-full overflow-hidden">
+              <div class="h-full bg-secondary-fixed rounded-full transition-all duration-500" id="detailCapacityBar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="pt-space-sm flex flex-wrap items-center gap-space-sm">
+            <button class="px-6 py-3 rounded-full bg-secondary text-on-secondary font-label-md font-bold flex items-center gap-2" id="eventDetailRegisterBtn" type="button">
+              <span class="material-symbols-outlined text-[20px]">how_to_reg</span><span id="regBtnLabel">Confirm Registration (FR-07)</span>
+            </button>
+            <button class="px-5 py-3 rounded-full bg-surface-container-lowest/15 text-surface-bright font-label-md font-semibold flex items-center gap-2" id="eventDetailBookmarkBtn" type="button">
+              <span class="material-symbols-outlined text-[20px]" id="bookmarkIcon">bookmark_border</span><span id="bookmarkLabel">Bookmark (24h Reminder)</span>
+            </button>
+            <button class="px-5 py-3 rounded-full bg-surface-container-lowest/15 text-surface-bright font-label-md font-semibold flex items-center gap-2" id="openFastPassBtn" type="button">
+              <span class="material-symbols-outlined text-[20px]">qr_code_2</span><span>View Fast Pass</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+        <section class="lg:col-span-8 flex flex-col gap-space-lg">
+          <div class="p-space-lg bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container" id="eventOverviewPanel">
+            <h2 class="font-headline-md font-bold text-primary mb-2">Event Logistics &amp; Overview (FR-06)</h2>
+            <div id="eventFullDetailsSlot"><!-- [PH-54] Full agenda / venue capacity constraints --></div>
+          </div>
+          <!-- Phase 5 Placeholder Note: Public Event Q&A (FR-14) scheduled for Phase 5 -->
+        </section>
+
+        <aside class="lg:col-span-4 flex flex-col gap-space-lg">
+          <div class="hidden p-space-lg bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container flex-col gap-space-sm" id="officerRosterPanel">
+            <h3 class="font-headline-md font-bold text-primary">Internal Event Roster (FR-07)</h3>
+            <p class="font-caption text-on-surface-variant">Officer check-in: toggle attendee status between Absent and Present.</p>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="officerRosterList"><!-- [PH-54] Dynamic attendee check-in rows --></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div class="hidden fixed inset-0 bg-primary-container/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" id="fastPassModal">
+    <div class="bg-surface-container-lowest p-space-xl rounded-2xl max-w-sm w-full shadow-2xl relative text-center flex flex-col items-center">
+      <button class="absolute top-4 right-4 text-on-surface-variant p-1 rounded-full bg-surface-container" id="closeFastPassModal" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      <h3 class="font-headline-md font-bold text-primary">Fast Pass Ticket</h3>
+      <p class="font-caption text-on-surface-variant mb-space-md" id="fastPassVenueSubtitle"></p>
+      <div class="p-4 bg-white rounded-xl border border-outline-variant mb-space-md w-full" id="fastPassCodeBox"><!-- [PH-54] Dynamic ticketCode & QR --></div>
+      <button class="w-full py-2.5 rounded-full bg-primary text-on-primary font-label-md font-semibold" id="doneFastPassBtn" type="button">Done</button>
+    </div>
+  </div>
+
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-space-md rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-space-sm" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col"><span class="font-title-sm font-semibold" id="toastTitle"></span><span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span></div>
+  </div>
+
+  <!-- [PH-30] & [PH-55] Wire external JS modules here once implemented:
+       <script src="js/api-client.js"></script>
+       <script src="js/events.js"></script> -->
+</body>
+</html>

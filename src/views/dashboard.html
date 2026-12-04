@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_standard" name="shell-type"/>
+  <title>Zewail Pulse - Student Dashboard</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-error-container": "#93000a", "error-container": "#ffdad6",
+            "on-background": "#131b2e", "surface-variant": "#dae2fd", "secondary-container": "#76f4e0",
+            "surface-container-highest": "#dae2fd", "on-primary": "#ffffff", "surface-tint": "#495f82",
+            "error": "#ba1a1a", "surface": "#faf8ff", "primary-container": "#0b2545",
+            "surface-container-low": "#f2f3ff", "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-space-lg">
+      <div class="flex items-center gap-space-xl flex-shrink-0">
+        <a class="flex items-center gap-space-sm group" href="dashboard.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="font-caption text-caption text-on-surface-variant tracking-wider uppercase leading-none mt-1">Student Hub</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full">
+          <a aria-current="page" class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full shadow-sm" href="dashboard.html">Dashboard</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="events.html">Events Board</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
+      <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-20 bg-surface flex-1">
+    <div class="max-w-[1440px] w-full mx-auto px-margin py-space-xl flex flex-col gap-space-xl">
+
+      <!-- [PH-37] Personalized Hero Banner, 4 KPI Cards, Schedule & RSVPs Timeline, Clubs Sidebar & Fast Pass Modal (FR-04)
+           What needs to be built here:
+           - Populate #welcomeTitle, #welcomeSubtitle, and 4 KPI counters from GET /api/students/me/dashboard
+             (removing hardcoded Omar Ashraf greeting and hardcoded 3/1/2/1 KPI numbers).
+           - Render chronological EventRegistration (with Digital Ticket ticketCode + Withdraw) and Bookmark cards
+             into #scheduleTimelineList (or empty-state recommendations per UC-04 Ext 2a).
+           - Render enrolled/pending clubs into #myClubsSidebar and unread Announcement/Q&A badges into #unreadBadgesList
+             (clicking clears unread badge via POST /api/students/me/badges/clear).
+           - Hydrate #fastPassModal dynamically with selected registration's ticketCode and venue details.
+      -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary via-primary-container to-primary text-on-primary p-space-xl shadow-xl">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
+          <div class="flex flex-col gap-space-xs">
+            <span class="font-caption text-caption text-surface-container-highest/80 uppercase tracking-widest" id="currentDateLabel"><!-- [PH-37] Current term/date --></span>
+            <h1 class="font-display-sm text-display-sm tracking-tight text-surface-container-lowest mt-1" id="welcomeTitle"><!-- [PH-37] Welcome back, <fullName>! --></h1>
+            <p class="font-body-md text-surface-container-high/90 max-w-2xl" id="welcomeSubtitle"><!-- [PH-37] Dynamic upcoming summary --></p>
+          </div>
+          <div class="flex items-center gap-space-sm flex-wrap">
+            <a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-secondary text-on-secondary font-label-md shadow-md" href="events.html">
+              <span class="material-symbols-outlined text-[18px]">calendar_add_on</span> Browse Events
+            </a>
+            <button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-lowest/15 text-surface-container-lowest font-label-md" id="viewQrSummaryBtn" type="button">
+              <span class="material-symbols-outlined text-[18px]">qr_code_2</span> Fast Pass
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-space-md mt-space-xl pt-space-lg border-t border-surface-container-high/15">
+          <div class="p-space-md rounded-xl bg-surface-container-lowest/10"><span class="font-headline-md font-bold text-surface-container-lowest block" id="kpiRegisteredCount">0</span><span class="font-caption text-surface-container-high/80">Registered Events</span></div>
+          <div class="p-space-md rounded-xl bg-surface-container-lowest/10"><span class="font-headline-md font-bold text-surface-container-lowest block" id="kpiActiveClubsCount">0</span><span class="font-caption text-surface-container-high/80">Active Clubs</span></div>
+          <div class="p-space-md rounded-xl bg-surface-container-lowest/10"><span class="font-headline-md font-bold text-surface-container-lowest block" id="kpiBookmarkedCount">0</span><span class="font-caption text-surface-container-high/80">Bookmarked (24h)</span></div>
+          <div class="p-space-md rounded-xl bg-surface-container-lowest/10"><span class="font-headline-md font-bold text-surface-container-lowest block" id="kpiPendingCount">0</span><span class="font-caption text-surface-container-high/80">Pending Apps</span></div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-space-lg">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline-xl text-headline-xl text-primary font-bold">My Academic Schedule &amp; RSVPs</h2>
+            <span class="font-label-sm text-on-surface-variant bg-surface-container px-3 py-1 rounded-full" id="scheduleCountBadge"></span>
+          </div>
+          <div class="flex flex-col gap-space-lg" id="scheduleTimelineList"><!-- [PH-37] Dynamic registered & bookmarked event cards --></div>
+        </section>
+
+        <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-space-lg">
+          <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+            <h3 class="font-headline-md font-bold text-primary">My Student Clubs</h3>
+            <div class="flex flex-col gap-space-sm" id="myClubsSidebar"><!-- [PH-37] Dynamic club membership cards --></div>
+          </div>
+          <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+            <h3 class="font-headline-md font-bold text-primary">Unread Club Alerts &amp; Q&amp;A</h3>
+            <div class="flex flex-col gap-space-sm" id="unreadBadgesList"><!-- [PH-37] Dynamic unread badges with clear action --></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Fast Pass Modal -->
+  <div class="hidden fixed inset-0 bg-primary-container/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" id="fastPassModal">
+    <div class="bg-surface-container-lowest p-space-xl rounded-2xl max-w-sm w-full shadow-2xl relative text-center flex flex-col items-center">
+      <button class="absolute top-4 right-4 text-on-surface-variant p-1 rounded-full bg-surface-container" id="closeFastPassModal" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      <h3 class="font-headline-md font-bold text-primary">Digital Fast Pass</h3>
+      <p class="font-caption text-on-surface-variant mb-space-md" id="fastPassEventMeta"><!-- [PH-37] Event title & venue --></p>
+      <div class="p-4 bg-white rounded-xl border border-outline-variant mb-space-md w-full" id="fastPassTicketBox"><!-- [PH-37] Dynamic ticketCode & QR container --></div>
+      <button class="w-full py-2.5 rounded-full bg-primary text-on-primary font-label-md font-semibold" id="confirmDismissPass" type="button">Done</button>
+    </div>
+  </div>
+
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-space-md rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-space-sm" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col">
+      <span class="font-title-sm font-semibold" id="toastTitle"></span>
+      <span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- [PH-30] & [PH-38] Wire external JS modules here once implemented:
+       <script src="js/api-client.js"></script>
+       <script src="js/dashboard.js"></script> -->
+</body>
+</html>

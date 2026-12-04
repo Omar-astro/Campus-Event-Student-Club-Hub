@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_standard" name="shell-type"/>
+  <title>Zewail Pulse - Club Member &amp; Officer Portal</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-error-container": "#93000a", "error-container": "#ffdad6",
+            "on-background": "#131b2e", "surface-variant": "#dae2fd", "secondary-container": "#76f4e0",
+            "surface-container-highest": "#dae2fd", "on-primary": "#ffffff", "error": "#ba1a1a",
+            "surface": "#faf8ff", "primary-container": "#0b2545", "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-space-lg">
+      <div class="flex items-center gap-space-xl flex-shrink-0">
+        <a class="flex items-center gap-space-sm group" href="dashboard.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="font-caption text-caption text-on-surface-variant tracking-wider uppercase leading-none mt-1">Student Hub</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full">
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant" href="dashboard.html">Dashboard</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant" href="events.html">Events Board</a>
+          <a class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
+      <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-24 pb-space-xl flex-1">
+    <div class="max-w-[1440px] mx-auto px-margin flex flex-col gap-space-xl">
+
+      <!-- [PH-68] Member Portal Header, FR-11 Officer Review Queue & FR-12 Offboarding / Leadership Handover
+           What needs to be built here:
+           - Hydrate #portalClubTitle, #portalMemberRoleBadge, and #portalActiveMembersCount from GET /api/clubs/:clubId
+             (removing all hardcoded Zewail Robotics Club / Eurobot / budget / member names).
+           - Officer Review Queue (#officerQueueSection, visible to officers per FR-11):
+             fetch GET /api/clubs/:clubId/applications, render pending applicant cards, wire Approve / Reject
+             (with optional reviewNote feedback dialog) to PATCH /api/memberships/:id/decision, handling 409 conflicts.
+           - Member Roster & Offboarding / Handover (#portalRosterList, FR-12):
+             list active members & officers; President sees Offboard & Transfer Leadership controls
+             calling POST /api/clubs/:id/offboard/:studentId and POST /api/clubs/:id/handover.
+           - Leave Club Modal (#leaveClubModal, FR-12): calls POST /api/clubs/:id/leave and displays 409 alert if sole officer.
+           - Note: Club Announcements & Budget Ledger (FR-13), Q&A Forum (FR-14), and Event Proposals (FR-16) are deferred to Phase 5.
+      -->
+      <section class="bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="portalMemberRoleBadge"><!-- [PH-68] Active Member / Officer Role --></span>
+          <h1 class="font-headline-xl font-bold text-primary mt-2" id="portalClubTitle"><!-- [PH-68] Club Name --></h1>
+          <p class="font-caption text-on-surface-variant" id="portalActiveMembersCount"><!-- [PH-68] Active member count --></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-space-sm">
+          <button class="hidden px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-semibold" id="openHandoverModalBtn" type="button">Transfer Leadership (FR-12)</button>
+          <button class="px-4 py-2 rounded-full bg-error-container text-on-error-container font-label-sm font-semibold" id="openLeaveModalBtn" type="button">Leave Club (FR-12)</button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+        <section class="lg:col-span-7 flex flex-col gap-space-lg">
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="officerQueueSection">
+            <h2 class="font-headline-lg font-bold text-primary">Officer Membership Review Queue (FR-11)</h2>
+            <div class="flex flex-col gap-space-md" id="pendingApplicationsList"><!-- [PH-68] Dynamic pending applications with Approve / Reject buttons --></div>
+          </div>
+          <!-- Phase 5 Placeholder Note: Official Notices & Budget Ledger (FR-13), Internal Forum (FR-14), Propose Event (FR-16) scheduled for Phase 5 -->
+        </section>
+
+        <aside class="lg:col-span-5 flex flex-col gap-space-lg">
+          <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+            <h3 class="font-headline-md font-bold text-primary">Executive &amp; Member Roster (FR-12)</h3>
+            <div class="flex flex-col gap-space-sm" id="portalRosterList"><!-- [PH-68] Dynamic club members & offboard controls --></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Leave Club Modal (FR-12) -->
+  <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="leaveClubModal">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
+      <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
+        <h3 class="font-headline-md text-primary font-bold">Voluntary Departure (FR-12)</h3>
+        <button id="closeModalCross" type="button"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="p-space-lg">
+        <p class="font-body-md text-on-surface" id="leaveClubPrompt"><!-- [PH-68] Confirm leaving club (sole officer blocked by backend) --></p>
+      </div>
+      <div class="p-space-lg bg-surface-container-low flex justify-end gap-space-sm">
+        <button class="px-space-md py-2 rounded-xl bg-surface-container-lowest text-on-surface-variant" id="cancelModalBtn" type="button">Cancel</button>
+        <button class="px-space-md py-2 rounded-xl bg-error text-on-error font-semibold" id="confirmLeaveBtn" type="button">Confirm Departure</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leadership Handover Modal (FR-12) -->
+  <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="handoverModal">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
+      <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
+        <h3 class="font-headline-md text-primary font-bold">Executive Leadership Handover (FR-12)</h3>
+        <button id="closeHandoverModalBtn" type="button"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form class="p-space-lg flex flex-col gap-space-md" id="handoverForm">
+        <select class="w-full h-11 px-space-md bg-surface-container-low rounded-lg" id="successorMemberSelect" required=""><!-- [PH-68] Active successor options --></select>
+        <button class="w-full py-2.5 rounded-full bg-primary text-on-primary font-semibold" type="submit">Confirm Leadership Transfer</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-space-md rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-space-sm" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col"><span class="font-title-sm font-semibold" id="toastTitle"></span><span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span></div>
+  </div>
+
+  <!-- [PH-30] & [PH-69] Wire external JS modules here once implemented:
+       <script src="js/api-client.js"></script>
+       <script src="js/clubs.js"></script> -->
+</body>
+</html>

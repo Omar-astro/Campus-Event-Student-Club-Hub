@@ -1,0 +1,67 @@
+/*
+ * ============================================================================
+ * Zewail Pulse — Shared Frontend Stylesheet (Extracted from Demo Prototype)
+ * Reference: SDD Section 4.3.1 & SRS NFR-3 (WCAG 2.1 AA, responsive >= 360px)
+ * ============================================================================
+ */
+
+/* [PH-28] Design System Tokens, Base Reset & 360px Responsive Overrides
+ * - Preserves the exact Zewail Pulse palette, typography, spacing, and base resets
+ *   from the Demo frontend prototype.
+ * - Placeholder: add any additional 360px mobile breakpoint overrides or
+ *   custom component utility classes here as Phase 4 UI pages are wired up.
+ */
+
+:root {
+  --zp-primary: #001026;
+  --zp-primary-container: #0b2545;
+  --zp-secondary: #006b5f;
+  --zp-secondary-container: #76f4e0;
+  --zp-secondary-fixed: #79f7e3;
+  --zp-surface: #faf8ff;
+  --zp-surface-container-low: #f2f3ff;
+  --zp-surface-container: #eaedff;
+  --zp-surface-container-high: #e2e7ff;
+  --zp-surface-container-lowest: #ffffff;
+  --zp-on-surface: #131b2e;
+  --zp-on-surface-variant: #44474e;
+  --zp-outline: #74777f;
+  --zp-error: #ba1a1a;
+  --zp-error-container: #ffdad6;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overscroll-behavior: none;
+  background-color: var(--zp-surface);
+  color: var(--zp-on-surface);
+  font-family: 'Inter', sans-serif;
+}
+
+main > :first-child {
+  margin-top: 0 !important;
+}
+
+main > :last-child {
+  margin-bottom: 0 !important;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* [PH-28-A] Mobile 360px Responsive Adjustments (NFR-3)
+ * - Placeholder: refine padding/margin/grid stacking rules below 480px if any card
+ *   or modal overflows horizontally on 360px viewports.
+ */
+@media (max-width: 480px) {
+  .px-margin {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}

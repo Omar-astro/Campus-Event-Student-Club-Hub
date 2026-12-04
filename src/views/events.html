@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_standard" name="shell-type"/>
+  <title>Zewail Pulse - Campus Events Board</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-background": "#131b2e", "surface-variant": "#dae2fd",
+            "secondary-container": "#76f4e0", "surface-container-highest": "#dae2fd", "on-primary": "#ffffff",
+            "surface": "#faf8ff", "primary-container": "#0b2545", "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-space-lg">
+      <div class="flex items-center gap-space-xl flex-shrink-0">
+        <a class="flex items-center gap-space-sm group" href="dashboard.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="font-caption text-caption text-on-surface-variant tracking-wider uppercase leading-none mt-1">Student Hub</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full">
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="dashboard.html">Dashboard</a>
+          <a aria-current="page" class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full shadow-sm" href="events.html">Events Board</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
+      <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-24 pb-space-xl flex-1">
+    <div class="max-w-[1440px] mx-auto px-margin flex flex-col gap-space-lg">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-lg">
+        <div>
+          <span class="font-caption text-secondary uppercase font-bold tracking-wider">Campus Event Discovery (FR-05)</span>
+          <h1 class="font-headline-xl text-display-sm font-extrabold text-primary tracking-tight mt-1">Campus Events &amp; Activities</h1>
+          <p class="font-body-lg text-on-surface-variant mt-1">Browse upcoming workshops, seminars, and university-wide events.</p>
+        </div>
+        <div class="flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full self-start">
+          <button class="px-space-md py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-semibold" id="viewGridBtn" type="button">Grid &amp; List Feed</button>
+          <button class="px-space-md py-2 rounded-full text-on-surface-variant font-label-sm font-semibold" id="viewCalendarBtn" type="button">Monthly Calendar View</button>
+        </div>
+      </div>
+
+      <!-- [PH-53] Search & Multi-Tag Filter Bar + Dynamic Event Feed & Monthly Calendar Grid (FR-05, FR-06)
+           What needs to be built here:
+           - Wire #eventSearchInput, #majorFilterSelect, date range buttons (week/month/upcoming),
+             #categoryChips (All, Academic, Cultural, Social, Sports), and #openOnlyCheckbox to GET /api/events.
+           - Render event cards dynamically into #eventsGridList (with host name or "University Administration",
+             derived capacity meter, Open/Full badge, bookmark toggle, and link to event-details.html?id=...).
+           - Render "No matching events found" empty state + Clear Filters button when 0 events match (UC-05 Ext 2a).
+           - Render dynamic 35-cell monthly calendar grid into #monthlyCalendarView with clickable event chips.
+      -->
+      <section class="bg-surface-container-lowest p-space-md rounded-2xl shadow-sm flex flex-col gap-space-md">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-space-md items-center">
+          <div class="relative md:col-span-6 lg:col-span-7">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[22px]">search</span>
+            <input class="w-full h-12 pl-11 pr-10 bg-surface-container-low rounded-xl font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="eventSearchInput" placeholder="Search events by title, keyword, or venue..." type="text"/>
+          </div>
+          <div class="md:col-span-3">
+            <select class="w-full h-12 px-space-md bg-surface-container-low rounded-xl font-label-md text-on-surface" id="majorFilterSelect">
+              <option value="">All Academic Majors</option>
+              <!-- [PH-53] Major filter options -->
+            </select>
+          </div>
+          <div class="md:col-span-3 lg:col-span-2 flex items-center bg-surface-container-low p-1 rounded-xl" id="dateRangeFilterGroup">
+            <button class="flex-1 py-1.5 rounded-lg font-caption font-semibold bg-surface-container-lowest text-primary" data-range="week" type="button">This Week</button>
+            <button class="flex-1 py-1.5 rounded-lg font-caption text-on-surface-variant" data-range="month" type="button">Month</button>
+            <button class="flex-1 py-1.5 rounded-lg font-caption text-on-surface-variant" data-range="upcoming" type="button">Upcoming</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-space-md">
+          <div class="flex flex-wrap items-center gap-space-xs" id="categoryChips">
+            <button class="px-space-md py-1.5 rounded-full font-label-sm font-semibold bg-primary-container text-on-primary" data-category="" type="button">All Categories</button>
+            <button class="px-space-md py-1.5 rounded-full font-label-sm font-semibold bg-surface-container text-on-surface-variant" data-category="Academic" type="button">Academic</button>
+            <button class="px-space-md py-1.5 rounded-full font-label-sm font-semibold bg-surface-container text-on-surface-variant" data-category="Cultural" type="button">Cultural</button>
+            <button class="px-space-md py-1.5 rounded-full font-label-sm font-semibold bg-surface-container text-on-surface-variant" data-category="Social" type="button">Social</button>
+            <button class="px-space-md py-1.5 rounded-full font-label-sm font-semibold bg-surface-container text-on-surface-variant" data-category="Sports" type="button">Sports</button>
+          </div>
+          <label class="inline-flex items-center gap-space-sm cursor-pointer bg-surface-container-low px-space-md py-1.5 rounded-full">
+            <input class="w-4 h-4 accent-secondary" id="openOnlyCheckbox" type="checkbox"/>
+            <span class="font-label-sm font-semibold text-on-surface">Show Open Only</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-space-lg w-full" id="eventsGridFeed">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline-lg text-primary font-bold">Campus Sessions <span class="font-caption text-on-surface-variant" id="eventsCountLabel"></span></h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg" id="eventsGridList"><!-- [PH-53] Dynamic Event Cards injected by js/events.js --></div>
+      </section>
+
+      <section class="hidden bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm" id="monthlyCalendarView">
+        <div class="flex items-center justify-between mb-space-md">
+          <h2 class="font-headline-lg font-bold text-primary" id="calendarMonthTitle"><!-- [PH-53] Active Month & Year --></h2>
+          <div class="flex items-center gap-2">
+            <button class="p-2 rounded-lg bg-surface-container-low" id="prevMonthBtn" type="button"><span class="material-symbols-outlined">chevron_left</span></button>
+            <button class="p-2 rounded-lg bg-surface-container-low" id="nextMonthBtn" type="button"><span class="material-symbols-outlined">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-2" id="calendarDaysGrid"><!-- [PH-53] Dynamic 35-day calendar cells & event chips --></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-space-md rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-space-sm" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col">
+      <span class="font-title-sm font-semibold" id="toastTitle"></span>
+      <span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- [PH-30] & [PH-55] Wire external JS modules here once implemented:
+       <script src="js/api-client.js"></script>
+       <script src="js/events.js"></script> -->
+</body>
+</html>
