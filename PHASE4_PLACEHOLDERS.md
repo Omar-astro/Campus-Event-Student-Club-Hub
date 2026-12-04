@@ -117,8 +117,7 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
 ### 2. Abdelrahman Rabee (`202400911`) — Track B: Event Discovery, Capacity, Tickets, Attendance & Reminders
 - **Functional Requirements Owned:** **FR-05, FR-06, FR-07, FR-08** (4 FRs)
 - **GitHub Branch:** `feature/events-tickets-reminders` (do not delete after PR merge)
-- **What Ahmad Builds:**
-  - **Database & Seed:** Venue, Event, EventRegistration, Bookmark tables + performance indexes + seed venues/events/registrations/bookmarks + Phase 4 setup runbook.
+- **What Abdelrahman Builds:**
   - **Models & Services:** `Venue`, `Event`, `EventRegistration`, `Bookmark`, and background `scheduler.py`.
   - **Controller:** `EventController` (multi-tag filtering, derived capacity, atomic seat booking + ticket generation, withdrawal, officer attendance check-in, bookmark toggle, `sendDueReminders()`).
   - **Views (HTML/CSS/JS):** `events.html` (calendar + list toggle + multi-tag filters) and `event-details.html` (capacity bar, Digital Fast Pass, bookmark toggle, officer check-in roster) + `js/events.js`.
@@ -130,7 +129,7 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
 ### 3. Ahmad Magdy (`202400517`) — Track C: Club Directory, Membership Queue, Offboarding & Phase 4 Report
 - **Functional Requirements Owned:** **FR-09, FR-10, FR-11, FR-12** (4 FRs)
 - **GitHub Branch:** `feature/clubs-memberships-handover` (do not delete after PR merge)
-- **What Abdelrahman Builds:**
+- **What Ahmad Builds:**
   - **Database & Docs:** Club, Membership (partial unique pending index) & community tables in `schema.sql`, plus the Phase 4 Traceability & GitHub Audit Report (`docs/`).
   - **Models:** `Club` and `Membership` (open auto-admit vs pending, atomic `BEGIN IMMEDIATE` review locking, sole-officer leave invariant, offboarding & leadership handover + `AuditLog`).
   - **Controllers:** `ClubController` (`/api/clubs*`) and `MembershipController` (`/api/clubs/*/apply`, `/applications`, `/decision`, `/leave`, `/offboard`, `/handover`).
