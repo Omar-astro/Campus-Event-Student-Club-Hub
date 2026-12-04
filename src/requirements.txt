@@ -1,0 +1,15 @@
+# ============================================================================
+# Zewail Pulse — Python Backend Dependencies Template
+# Reference: SDD Section 3.3 & SRS Section 2.6 / 3.5.3
+# Note: Code removed — replace placeholder comment with pinned package lines.
+# ============================================================================
+
+# [PH-08] Python Package Dependencies List
+# What needs to be built here:
+# - Flask>=3.0.0 (web framework & REST API blueprints)
+# - Flask-Cors>=4.0.0 (cross-origin requests from React SPA with credentials)
+# - argon2-cffi>=23.1.0 (mandatory Argon2id password hashing per SRS Constraint 5)
+# - APScheduler>=3.10.0 (background 24-hour reminder & token cleanup scheduler)
+# - Pillow>=10.0.0 (image MIME/header verification & sanitization for avatars)
+# - python-dotenv>=1.0.0 (load .env configuration)
+# - pytest>=8.0.0 (automated test runner per SDD Section 3.3)

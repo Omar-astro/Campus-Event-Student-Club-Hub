@@ -1,0 +1,24 @@
+-- ============================================================================
+-- Zewail Pulse — Phase 4 Sample / Seed Data Template (SQLite)
+-- Reference: Phase 4 Deliverable ("sample/seed data") & SRS FR-01..FR-12
+-- Note: Code removed — replace each numbered placeholder with SQL INSERTs.
+-- ============================================================================
+
+-- [PH-04] Seed Users, WebsiteAdmin & Students (including Club Officers)
+-- What needs to be built here:
+-- - Insert at least 1 active WebsiteAdmin user (role='ADMIN', @zewailcity.edu.eg) + WebsiteAdmin row
+--   to uphold the minimum-1-admin system invariant.
+-- - Insert 4-6 sample Student users (role='STUDENT', valid Argon2id password hashes, isVerified=1)
+--   with corresponding Student records (studentID format '202XXXXXX', varied majors & cohortYears 2020-2030).
+-- - Include sample students who serve as Club Officers (e.g., President, Event Head) so FR-07 roster check-in
+--   and FR-11/FR-12 officer workflows can be tested immediately in Phase 4.
+
+-- [PH-05] Seed Venues, Clubs, Memberships, Events, Registrations & Bookmarks
+-- What needs to be built here:
+-- - Insert 3-5 campus Venues (e.g., Nano Tech Lab 102, Ahmed Zewail Grand Hall, Engineering Atrium) with realistic seatingCapacity.
+-- - Insert 4 recognized Clubs spanning ENGINEERING, SCIENCE, ARTS, COMMUNITY with varied recruitmentStatus
+--   (OPEN, BY_APPLICATION, CLOSED) so FR-09 and FR-10 can be demonstrated.
+-- - Insert active Officer memberships (at least 1 active officer per club), active general members, and 2-3 PENDING applications for FR-11.
+-- - Insert 5-6 APPROVED Events (including at least 1 official university event with club_id = NULL, 1 nearly-full event to test capacity/Full badge,
+--   and 1 event starting in ~24h to test reminder dispatch).
+-- - Insert sample EventRegistration rows (with unique ticketCodes) and Bookmark rows for dashboard & capacity verification.
