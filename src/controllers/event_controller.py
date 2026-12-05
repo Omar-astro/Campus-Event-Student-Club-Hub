@@ -1,62 +1,84 @@
-# ============================================================================
-# Zewail Pulse — EventController Flask Blueprint Template (FR-05, FR-06, FR-07, FR-08)
-# Reference: SDD Table 4.1, Figure 4.2, Figure 4.3 & SRS FR-05..FR-08
-# Note: Code removed — placeholder comments only.
-# ============================================================================
-
-# [PH-49] GET /api/events & GET /api/events/<event_id> — Discovery & Derived Capacity (FR-05, FR-06)
-# What needs to be built here:
-# - GET /api/events (public Student & Visitor access): parse query params
-#   (q, category, major, date_from, date_to, only_open), call Event.listEvents(...),
-#   and return event list with derived availableSeats and Open/Full badge.
-# - GET /api/events/<int:event_id> (public): call Event.getById(event_id); return 404 if missing,
-#   include derived remaining capacity, Venue details, "University Administration" host when club_id is NULL,
-#   and current student's registration/ticket/bookmark state if logged in.
-
-# [PH-50] POST & DELETE /api/events/<event_id>/register — Atomic Booking & Withdrawal (FR-07, NFR-5)
-# What needs to be built here:
-# - POST /api/events/<int:event_id>/register (@require_student): call EventRegistration.create(studentID, event_id).
-#   Map EventFullError -> 409 "Event Full", DuplicateRegistrationError -> 409 "Already registered",
-#   and success -> 201 Created with {ticketCode, remainingSeats}.
-#   Also if event starts < 24 hours from now, trigger immediate reminder email via EmailService (FR-08).
-# - DELETE /api/events/<int:event_id>/register (@require_student): call EventRegistration.withdraw(studentID, event_id)
-#   to set status='CANCELLED' and return 200 OK with updated available capacity.
-
-# [PH-51] GET & PATCH /api/events/<event_id>/roster — Officer Attendance Check-In (FR-07)
-# What needs to be built here:
-# - GET /api/events/<int:event_id>/roster (@require_student): verify user is an active officer of the event's host club
-#   (or ADMIN for official events), call EventRegistration.getRosterForEvent(event_id), and return attendee list.
-# - PATCH /api/events/<int:event_id>/roster/<int:reg_id> (@require_student): verify officer authorization,
-#   validate attendanceStatus in ('PRESENT', 'ABSENT'), call EventRegistration.markAttendance(), return 200 OK.
-
-# [PH-52] Bookmark Toggle & Background 24-Hour Reminder Dispatcher (FR-08)
-# What needs to be built here:
-# - POST /api/events/<int:event_id>/bookmark (@require_student): call Bookmark.toggle(studentID, event_id)
-#   and return 200 OK with {bookmarked: True/False}.
-# - sendDueReminders(): static/module controller function invoked by src/services/scheduler.py (SDD Table 4.1).
-#   Query Event.getEventsDueForReminder(now + 23h50m, now + 24h10m), gather registered attendee emails
-#   and un-notified bookmarker emails (Bookmark.getPendingReminderTargets), dispatch emails via EmailService,
-#   and call Bookmark.markReminderSent(event_id) to prevent duplicate sends.
-
-from flask import Blueprint, jsonify, request, session
 from datetime import datetime, timedelta, timezone
-from typing import  Dict, List, Optional
-
-from models.bookmark import Bookmark
-from models.event import Event, EventNotFoundError
-from models.event_registration import (
+from typing import Dict, Optional
+from flask import Blueprint, jsonify, request, session
+from src.models.bookmark import Bookmark
+from src.models.event import Event, EventNotFoundError
+from src.models.event_registration import (
     DuplicateRegistrationError,
     EventFullError,
     EventRegistration,
     InvalidAttendanceStatusError,
-    RegistrationNotFoundError
+    RegistrationNotFoundError,
 )
-from models.membership import Membership
-from services.email_service import EmailService
+
+try:
+    from src.models.membership import Membership
+except ImportError:
+    Membership = None
+
+try:
+    from src.services.email_service import EmailService
+except ImportError:
+    EmailService = None
 
 event_bp = Blueprint("events", __name__, url_prefix="/api/events")
 
-# [PH-49] GET /api/events & GET /api/events/<event_id> — Discovery & Derived Capacity (FR-05, FR-06)
+
+def _get_authenticated_student():
+    """Verify the current Flask session belongs to an authenticated student."""
+    if not session.get("userID") and not session.get("studentID"):
+        return None, (jsonify({"error": "Authentication required."}), 401)
+    if session.get("role") != "STUDENT" or not session.get("studentID"):
+        return None, (jsonify({"error": "Student account required."}), 403)
+    return session["studentID"], None
+
+
+def _is_club_officer(student_id: Optional[str], club_id: Optional[int]) -> bool:
+    """Check active officer status via Membership model (or Event fallback)."""
+    if not student_id or club_id is None:
+        return False
+    if Membership is not None and hasattr(Membership, "isOfficer"):
+        return bool(Membership.isOfficer(student_id, club_id))
+    return Event.isClubOfficer(student_id, club_id)
+
+
+def _require_event_officer(event_id: int):
+    """Authorize an active host-club officer, or an ADMIN for official events only."""
+    event_data = Event.getById(event_id)
+    if event_data is None or event_data.get("approvalStatus") != "APPROVED":
+        return None, (jsonify({"error": "Event not found."}), 404)
+
+    role = session.get("role")
+    user_id = session.get("userID")
+    student_id = session.get("studentID")
+
+    if not user_id and not student_id:
+        return None, (jsonify({"error": "Authentication required."}), 401)
+
+    club_id = event_data.get("club_id")
+
+    if club_id is None:
+        if role == "ADMIN" and user_id:
+            return event_data, None
+        return None, (
+            jsonify({"error": "Forbidden: ADMIN access is required for official events."}),
+            403,
+        )
+
+    if role != "STUDENT" or not student_id:
+        return None, (
+            jsonify({"error": "Forbidden: active host club officer role required."}),
+            403,
+        )
+
+    if not _is_club_officer(student_id, club_id):
+        return None, (
+            jsonify({"error": "Forbidden: active host club officer role required."}),
+            403,
+        )
+
+    return event_data, None
+
 @event_bp.get("")
 def list_events():
     search = request.args.get("q")
@@ -64,13 +86,15 @@ def list_events():
     major = request.args.get("major")
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
-    
+    only_open = request.args.get("only_open", "false")
+
     events = Event.listEvents(
         search=search,
         category=category,
         major=major,
         date_from=date_from,
-        date_to=date_to
+        date_to=date_to,
+        only_open=only_open,
     )
 
     student_id = session.get("studentID") if session.get("role") == "STUDENT" else None
@@ -81,9 +105,14 @@ def list_events():
             ev["isRegistered"] = reg is not None
             ev["ticketCode"] = reg["ticketCode"] if reg else None
             ev["isBookmarked"] = ev["eventID"] in bookmarked_ids
+    else:
+        for ev in events:
+            ev["isRegistered"] = False
+            ev["ticketCode"] = None
+            ev["isBookmarked"] = False
 
     return jsonify({"events": events, "total": len(events)}), 200
-  
+
 @event_bp.get("/<int:event_id>")
 def get_event_detail(event_id: int):
     event_data = Event.getById(event_id)
@@ -97,18 +126,22 @@ def get_event_detail(event_id: int):
         event_data["ticketCode"] = reg["ticketCode"] if reg else None
         event_data["attendanceStatus"] = reg["attendanceStatus"] if reg else None
         event_data["isBookmarked"] = Bookmark.isBookmarked(student_id, event_id)
+        event_data["isOfficer"] = _is_club_officer(student_id, event_data.get("club_id"))
     else:
         event_data["isRegistered"] = False
         event_data["ticketCode"] = None
         event_data["attendanceStatus"] = None
         event_data["isBookmarked"] = False
+        event_data["isOfficer"] = False
 
     return jsonify(event_data), 200
 
-# [PH-50] POST & DELETE /api/events/<event_id>/register — Atomic Booking & Withdrawal (FR-07, NFR-5)
 @event_bp.post("/<int:event_id>/register")
 def register_for_event(event_id: int):
-    student_id = session["studentID"]
+    student_id, auth_error = _get_authenticated_student()
+    if auth_error is not None:
+        return auth_error
+
     try:
         registration = EventRegistration.create(student_id, event_id)
     except EventNotFoundError:
@@ -129,7 +162,10 @@ def register_for_event(event_id: int):
 
 @event_bp.delete("/<int:event_id>/register")
 def withdraw_from_event(event_id: int):
-    student_id = session["studentID"]
+    student_id, auth_error = _get_authenticated_student()
+    if auth_error is not None:
+        return auth_error
+
     try:
         result = EventRegistration.withdraw(student_id, event_id)
     except EventNotFoundError:
@@ -145,22 +181,20 @@ def withdraw_from_event(event_id: int):
         }
     ), 200
 
-# [PH-51] GET & PATCH /api/events/<event_id>/roster — Officer Attendance Check-In (FR-07)
 @event_bp.get("/<int:event_id>/roster")
 def get_event_roster(event_id: int):
-    event_data = Event.getById(event_id)
-    if event_data is None or event_data.get("approvalStatus") != "APPROVED":
-        return jsonify({"error": "Event not found."}), 404
+    _, guard_error = _require_event_officer(event_id)
+    if guard_error is not None:
+        return guard_error
 
     roster = EventRegistration.getRosterForEvent(event_id)
     return jsonify({"eventID": event_id, "roster": roster}), 200
 
 @event_bp.patch("/<int:event_id>/roster/<int:reg_id>")
 def update_attendee_checkin(event_id: int, reg_id: int):
-    event_data = Event.getById(event_id)
-    if event_data is None or event_data.get("approvalStatus") != "APPROVED":
-        return jsonify({"error": "Event not found."}), 404
-
+    _, guard_error = _require_event_officer(event_id)
+    if guard_error is not None:
+        return guard_error
     payload = request.get_json(silent=True) or {}
     attendance_status = payload.get("attendanceStatus")
     try:
@@ -172,10 +206,11 @@ def update_attendee_checkin(event_id: int, reg_id: int):
 
     return jsonify({"message": "Attendance updated.", "registration": updated}), 200
 
-# [PH-52] Bookmark Toggle & Background 24-Hour Reminder Dispatcher (FR-08)
 @event_bp.post("/<int:event_id>/bookmark")
 def toggle_event_bookmark(event_id: int):
-    student_id = session["studentID"]
+    student_id, auth_error = _get_authenticated_student()
+    if auth_error is not None:
+        return auth_error
     try:
         result = Bookmark.toggle(student_id, event_id)
     except EventNotFoundError:
@@ -184,9 +219,10 @@ def toggle_event_bookmark(event_id: int):
     return jsonify(result), 200
 
 def sendDueReminders(now: Optional[datetime] = None) -> Dict[str, int]:
+    """Dispatch each 24-hour reminder once; failed deliveries remain eligible for retry."""
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is not None:
-        current = current.replace(tzinfo=None)
+        current = current.astimezone(timezone.utc).replace(tzinfo=None)
 
     window_start = current + timedelta(hours=23, minutes=50)
     window_end = current + timedelta(hours=24, minutes=10)
@@ -195,15 +231,27 @@ def sendDueReminders(now: Optional[datetime] = None) -> Dict[str, int]:
     emails_sent = 0
     for event_data in due_events:
         event_id = int(event_data["eventID"])
-        registered_emails = EventRegistration.getRecipientsForEvent(event_id)
-        bookmark_emails = Bookmark.getPendingReminderTargets(event_id)
-        recipients: List[str] = sorted(set(registered_emails) | set(bookmark_emails))
+        bookmark_emails = set(Bookmark.getPendingReminderTargets(event_id))
+        registered_emails = set(EventRegistration.getRecipientsForEvent(event_id))
+        recipients = sorted(bookmark_emails | registered_emails)
+
+        if EmailService is None or not hasattr(EmailService, "send_event_reminder_email"):
+            continue
 
         for recipient in recipients:
-            EmailService.send_event_reminder_email(recipient, event_data)
-            emails_sent += 1
-
-        Bookmark.markReminderSent(event_id)
+            if Event.hasRecipientReminderBeenDispatched(event_id, recipient):
+                continue
+            try:
+                result = EmailService.send_event_reminder_email(recipient, event_data)
+                if result is False:
+                    continue
+                Event.recordRecipientReminderDispatched(event_id, recipient)
+                emails_sent += 1
+            except Exception:
+                continue
+        for recipient in bookmark_emails:
+            if Event.hasRecipientReminderBeenDispatched(event_id, recipient):
+                Bookmark.markReminderSentForRecipient(event_id, recipient)
 
     return {"eventsProcessed": len(due_events), "emailsSent": emails_sent}
 
