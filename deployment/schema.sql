@@ -4,6 +4,8 @@
 -- Note: Code removed — replace each numbered placeholder with SQLite DDL.
 -- ============================================================================
 
+PRAGMA foreign_keys = ON;
+
 -- [PH-01] Core Identity, Profile & Security Tables (User, Student, WebsiteAdmin, PasswordResetToken, AuditLog)
 -- What needs to be built here:
 -- - Enable SQLite foreign keys pragma (PRAGMA foreign_keys = ON;).
@@ -20,6 +22,53 @@
 --   tokenHash (TEXT max 255 UNIQUE), expiresAt (TEXT), isUsed (INTEGER DEFAULT 0).
 -- - Table AuditLog: logID (INTEGER PK AUTOINCREMENT), user_id (INTEGER FK -> User.userID),
 --   actionType (TEXT max 50), targetEntity (TEXT max 50), details (TEXT), ipAddress (TEXT max 45), timestamp (TEXT).
+CREATE TABLE IF NOT EXISTS User (
+    userID INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE CHECK (length(email) <= 100 AND email GLOB '?*@zewailcity.edu.eg'),
+    passwordHash TEXT NOT NULL CHECK(length(passwordHash) <= 255),
+    role TEXT NOT NULL CHECK(role IN ('STUDENT', 'ADMIN')),
+    failedAttempts INTEGER NOT NULL DEFAULT 0,
+    lockedUntil TEXT NULL, --this is for storing the timestamp of the user
+    isVerified INTEGER NOT NULL DEFAULT 1 CHECK(isVerified in (0, 1)),
+    createdAt TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS Student (
+    studentID TEXT PRIMARY KEY CHECK(studentID GLOB '202[0-9][0-9][0-9][0-9][0-9][0-9]'),
+    userID INTEGER NOT NULL UNIQUE REFERENCES User(userID) ON DELETE CASCADE,
+    fullName TEXT NOT NULL CHECK(length(fullName) <= 100),
+    phoneNumber TEXT CHECK(length(phoneNumber) <= 15 OR phoneNumber IS NULL),
+    major TEXT CHECK(length(major) <= 50 OR major IS NULL),
+    cohortYear INTEGER CHECK (cohortYear IS NULL OR cohortYear BETWEEN 2010 AND 2030),
+    bio TEXT CHECK (bio IS NULL OR length(bio) <= 500),
+    profilePicture TEXT CHECK (profilePicture IS NULL OR length(profilePicture) <= 255)
+);
+
+CREATE TABLE IF NOT EXISTS WebsiteAdmin (
+    adminID INTEGER PRIMARY KEY AUTOINCREMENT,
+    userID INTEGER NOT NULL UNIQUE REFERENCES User(userID) ON DELETE CASCADE,
+    adminStaffEmail TEXT NOT NULL UNIQUE CHECK(length(adminStaffEmail) <= 100),
+    departmentOffice TEXT CHECK(length(departmentOffice) <= 80),
+    permissionsLevel TEXT NOT NULL CHECK(permissionsLevel IN ('SUPER_ADMIN', 'EVENT_MODERATOR'))
+);
+
+CREATE TABLE IF NOT EXISTS PasswordResetToken (
+    tokenID INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES User(userID) ON DELETE CASCADE,
+    tokenHash TEXT NOT NULL UNIQUE CHECK(length(tokenHash) <= 255),
+    expiresAt TEXT NOT NULL DEFAULT (datetime('now', '+1 hour')),
+    isUsed INTEGER NOT NULL DEFAULT 0 CHECK(isUsed in (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS AuditLog (
+    logID INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES User(userID) ON DELETE SET NULL,
+    actionType TEXT NOT NULL CHECK(length(actionType) <= 50),
+    targetEntity TEXT NOT NULL CHECK(length(targetEntity) <= 50),
+    details TEXT,
+    ipAddress TEXT CHECK (ipAddress IS NULL OR length(ipAddress) <= 45),
+    timestamp TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 -- [PH-02] Club, Membership & Community Tables (Club, Membership, BudgetEntry, Announcement, QuestionAnswer, ClubCharterRequest)
 -- What needs to be built here:
