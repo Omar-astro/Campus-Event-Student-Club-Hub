@@ -6,8 +6,8 @@ from src.services.email_service import EmailService
 
 OFFICER_CLUB1_EMAIL = "202400911@zewailcity.edu.eg"
 OFFICER_CLUB1_ID = "202400911"
-SECOND_STUDENT_EMAIL = "202400725@zewailcity.edu.eg"
-SECOND_STUDENT_ID = "202400725"
+SECOND_STUDENT_EMAIL = "omar@zewailcity.edu.eg"
+SECOND_STUDENT_ID = "202400002"
 MEMBER_STUDENT_EMAIL = "202401001@zewailcity.edu.eg"
 MEMBER_STUDENT_ID = "202401001"
 DEFAULT_SEED_PASSWORD = "Password123!"
@@ -62,7 +62,7 @@ def test_concurrent_last_seat_registration_prevents_overbooking(client):
     """NFR-5: Concurrent attempts for the final seat allow exactly 1 winner and reject the rest."""
     candidate_students = [
         "202400911",
-        "202400725",
+        "202400002",
         "202401001",
     ]
     app = client.application

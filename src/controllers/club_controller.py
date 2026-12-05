@@ -34,6 +34,8 @@ def get_club_showcase(club_id:int):
     if student_id:
         membership = Membership.getStudentClubMembership(student_id, club_id)
         club["myMembership"] = membership
+        if membership and membership["status"] == "ACTIVE":
+            club["activeMembers"] = Club.getActiveMembers(club_id)
     else:
         club["myMembership"] = None
 
