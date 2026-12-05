@@ -83,6 +83,7 @@ class Club:
 
 #active memebrs for a club
 
+
     @staticmethod
     def getActiveMembers(club_id):
         conn = get_db_connection()
