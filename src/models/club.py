@@ -42,3 +42,87 @@ class Club:
         finally:
             conn.close()
 
+    @staticmethod
+    def getById(club_id):
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                """
+                SELECT
+                    c.*,
+                    (SELECT COUNT(*) FROM Membership m
+                     WHERE m.club_id = c.clubID AND m.status = 'ACTIVE') AS activeMemberCount
+                FROM Club c
+                WHERE c.clubID = ?
+                """,
+                (club_id,),
+            ).fetchone()
+
+            if row is None:
+                return None
+
+            club = dict(row)
+            club["officers"] = Club.getOfficers(club_id)
+            return club
+        finally:
+            conn.close()
+
+# recruitment status check
+
+    @staticmethod
+    def isAccepting(club_id):
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                "SELECT recruitmentStatus FROM Club WHERE clubID = ?",(club_id,),).fetchone()
+            if row and row["recruitmentStatus"] in ("OPEN", "BY_APPLICATION"):
+                return row["recruitmentStatus"]
+            return False
+        finally:
+            conn.close()
+
+#active memebrs for a club
+
+    @staticmethod
+    def getActiveMembers(club_id):
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(
+                """
+                SELECT m.membershipID, m.student_id, m.club_id, m.officerRoleTitle,
+                       m.committeeAssigned, m.status, m.joinDate,
+                       s.fullName, s.major, s.cohortYear, s.profilePicture
+                FROM Membership m
+                JOIN Student s ON s.studentID = m.student_id
+                WHERE m.club_id = ? AND m.status = 'ACTIVE'
+                ORDER BY s.fullName ASC
+                """,
+                (club_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            conn.close()
+
+# officers for the club
+    @staticmethod
+    def getOfficers(club_id):
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(
+                """
+                SELECT m.membershipID, m.student_id, m.officerRoleTitle,
+                       m.committeeAssigned, m.joinDate,
+                       s.fullName, s.major, s.cohortYear, s.profilePicture
+                FROM Membership m
+                JOIN Student s ON s.studentID = m.student_id
+                WHERE m.club_id = ?
+                  AND m.status = 'ACTIVE'
+                  AND m.officerRoleTitle IS NOT NULL
+                  AND TRIM(m.officerRoleTitle) != ''
+                ORDER BY s.fullName ASC
+                """,
+                (club_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            conn.close()
