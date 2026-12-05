@@ -16,5 +16,16 @@ Zewail Pulse — Root Entry Page Template (Matches login.html)
   <main class="p-8 text-center">
     <p>Zewail Pulse Entry — load <a href="login.html">login.html</a> or redirect to <a href="dashboard.html">dashboard.html</a> when authenticated.</p>
   </main>
+  <script src="js/api-client.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await window.apiRequest("/api/auth/me", { method: "GET" });
+        window.location.replace("dashboard.html");
+      } catch (_err) {
+        window.location.replace("login.html");
+      }
+    });
+  </script>
 </body>
 </html>
