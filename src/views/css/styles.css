@@ -1,15 +1,8 @@
 /*
  * ============================================================================
- * Zewail Pulse — Shared Frontend Stylesheet (Extracted from Demo Prototype)
+ * Zewail Pulse — Shared Frontend Stylesheet
  * Reference: SDD Section 4.3.1 & SRS NFR-3 (WCAG 2.1 AA, responsive >= 360px)
  * ============================================================================
- */
-
-/* [PH-28] Design System Tokens, Base Reset & 360px Responsive Overrides
- * - Preserves the exact Zewail Pulse palette, typography, spacing, and base resets
- *   from the Demo frontend prototype.
- * - Placeholder: add any additional 360px mobile breakpoint overrides or
- *   custom component utility classes here as Phase 4 UI pages are wired up.
  */
 
 :root {
@@ -30,10 +23,17 @@
   --zp-error-container: #ffdad6;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
 }
 
 body {
@@ -55,13 +55,27 @@ main > :last-child {
   display: none;
 }
 
-/* [PH-28-A] Mobile 360px Responsive Adjustments (NFR-3)
- * - Placeholder: refine padding/margin/grid stacking rules below 480px if any card
- *   or modal overflows horizontally on 360px viewports.
- */
+/* Mobile 360px+ Responsive Overrides (NFR-3) */
 @media (max-width: 480px) {
   .px-margin {
     padding-left: 1rem !important;
     padding-right: 1rem !important;
+  }
+
+  img,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  .modal-card,
+  [role="dialog"] > div {
+    max-width: calc(100vw - 2rem) !important;
+  }
+
+  #toastNotification {
+    left: 1rem !important;
+    right: 1rem !important;
+    max-width: calc(100vw - 2rem) !important;
   }
 }

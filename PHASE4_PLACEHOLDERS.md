@@ -111,7 +111,7 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
   - **Views (HTML/CSS/JS):** `login.html` / `index.html`, `profile.html`, `dashboard.html` + `js/auth.js`, `js/profile.js`, `js/dashboard.js`.
   - **Tests:** `test_auth.py`, `test_student_profile_dashboard.py`.
 - **Assigned Placeholders (37):**
-  - Core & Shared Shell: **PH-01✅, PH-04✅, PH-06✅, PH-08, PH-09✅, PH-10✅, PH-11✅, PH-12✅, PH-28, PH-29, PH-30, PH-39**
+  - Core & Shared Shell: **PH-01✅, PH-04✅, PH-06✅, PH-08, PH-09✅, PH-10✅, PH-11✅, PH-12✅, PH-28✅, PH-29✅, PH-30✅, PH-39✅**
   - Feature Vertical (FR-01..04): **PH-13, PH-14, PH-15, PH-16, PH-17, PH-18, PH-19, PH-20, PH-21, PH-22, PH-23, PH-24, PH-25, PH-26, PH-27, PH-31, PH-32, PH-33, PH-34, PH-35, PH-36, PH-37, PH-38, PH-40, PH-41**
 
 ### 2. Abdelrahman Rabee (`202400911`) — Track B: Event Discovery, Capacity, Tickets, Attendance & Reminders
