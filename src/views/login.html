@@ -188,6 +188,78 @@
               </p>
               <form class="mt-space-lg space-y-space-md" id="registerForm">
                 <!-- [PH-33] Registration inputs container (Student ID, Full Name, Email, Password, Complexity Checklist) -->
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="regStudentId">University Student ID <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regStudentId" maxlength="9" name="studentID" pattern="^202\d{6}$" placeholder="202400725" required="" type="text"/>
+                  <span class="font-caption text-caption text-on-surface-variant">9 digits starting with 202</span>
+                </div>
+
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="regFullName">Full Legal Name <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regFullName" maxlength="100" name="fullName" placeholder="Omar Ashraf" required="" type="text"/>
+                </div>
+
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="regEmail">Institutional Email <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regEmail" name="email" placeholder="s-username@zewailcity.edu.eg" required="" type="email"/>
+                </div>
+
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="regPassword">Password <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regPassword" name="password" placeholder="Create a strong password" required="" type="password"/>
+                </div>
+
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="regConfirmPassword">Confirm Password <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regConfirmPassword" name="confirmPassword" placeholder="Re-enter your password" required="" type="password"/>
+                </div>
+
+                <ul class="p-space-sm rounded-lg bg-surface-container-low space-y-1 font-caption text-caption text-on-surface-variant" id="passwordChecklist">
+                  <li data-rule="length">• At least 8 characters</li>
+                  <li data-rule="upper">• At least 1 uppercase letter</li>
+                  <li data-rule="digit">• At least 1 number</li>
+                  <li data-rule="symbol">• At least 1 symbol</li>
+                </ul>
+
+                <button class="w-full h-12 rounded-full bg-secondary hover:bg-on-secondary-container text-on-secondary font-headline-md font-semibold flex items-center justify-center gap-space-sm shadow-md" id="registerSubmitBtn" type="submit">
+                  <span>Create &amp; Activate Account</span>
+                  <span class="material-symbols-outlined text-[18px]">person_add</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="hidden" id="resetPasswordPanel">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline-xl text-headline-xl text-primary font-bold">Reset Password</h2>
+                <button class="font-label-sm text-secondary hover:underline" id="backToSignInBtn" type="button">Back to Sign In</button>
+              </div>
+              <p class="font-body-md text-body-md text-on-surface-variant mt-1" id="resetPanelSubtitle">
+                Enter your @zewailcity.edu.eg email to receive a 1-hour reset link.
+              </p>
+
+              <form class="mt-space-lg space-y-space-md" id="requestResetForm">
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="resetRequestEmail">Institutional Email <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetRequestEmail" name="email" placeholder="s-username@zewailcity.edu.eg" required="" type="email"/>
+                </div>
+                <button class="w-full h-12 rounded-full bg-secondary hover:bg-on-secondary-container text-on-secondary font-headline-md font-semibold shadow-md" type="submit">
+                  Send Reset Link
+                </button>
+              </form>
+
+              <form class="hidden mt-space-lg space-y-space-md" id="confirmResetForm">
+                <input id="resetTokenInput" name="token" type="hidden"/>
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="resetNewPassword">New Password <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetNewPassword" name="newPassword" placeholder="Enter new strong password" required="" type="password"/>
+                </div>
+                <div class="flex flex-col gap-space-xs">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="resetConfirmNewPassword">Confirm New Password <span class="text-error">*</span></label>
+                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetConfirmNewPassword" name="confirmNewPassword" placeholder="Confirm new password" required="" type="password"/>
+                </div>
+                <button class="w-full h-12 rounded-full bg-secondary hover:bg-on-secondary-container text-on-secondary font-headline-md font-semibold shadow-md" type="submit">
+                  Update Password
+                </button>
               </form>
             </div>
           </div>
@@ -214,8 +286,8 @@
     </div>
   </footer>
 
-  <!-- [PH-30] & [PH-34] Wire external JS modules here once implemented:
-       <script src="js/api-client.js"></script>
-       <script src="js/auth.js"></script> -->
+  <!-- [PH-30] & [PH-34] Wire external JS modules here once implemented: -->
+  <script src="js/api-client.js"></script>
+  <script src="js/auth.js"></script>
 </body>
 </html>

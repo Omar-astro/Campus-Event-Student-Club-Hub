@@ -131,7 +131,19 @@
               </div>
               <div class="flex flex-col gap-1.5">
                 <label class="font-label-sm font-semibold" for="majorSelect">Academic Major</label>
-                <select class="h-11 px-space-md bg-surface rounded-lg border border-outline-variant focus:ring-2 focus:ring-secondary" id="majorSelect"><!-- [PH-35] Major options --></select>
+                <select class="h-11 px-space-md bg-surface rounded-lg border border-outline-variant focus:ring-2 focus:ring-secondary" id="majorSelect">
+                  <!-- [PH-35] Major options -->
+                  <option value="">Select Academic Major</option>
+                  <option value="Computer Science & AI">Computer Science &amp; AI</option>
+                  <option value="Communications & Information Engineering">Communications &amp; Information Engineering</option>
+                  <option value="Nanotechnology & Nanoelectronics">Nanotechnology &amp; Nanoelectronics</option>
+                  <option value="Aerospace Engineering">Aerospace Engineering</option>
+                  <option value="Renewable Energy Engineering">Renewable Energy Engineering</option>
+                  <option value="Environmental Engineering">Environmental Engineering</option>
+                  <option value="Biomedical Sciences">Biomedical Sciences</option>
+                  <option value="Materials Science">Materials Science</option>
+                  <option value="Physics of Earth & Universe">Physics of Earth &amp; Universe</option>
+                </select>
               </div>
               <div class="flex flex-col gap-1.5">
                 <label class="font-label-sm font-semibold" for="cohortInput">Cohort Graduation Year (2020–2030)</label>
@@ -164,8 +176,8 @@
     </div>
   </div>
 
-  <!-- [PH-30] & [PH-36] Wire external JS modules here once implemented:
-       <script src="js/api-client.js"></script>
-       <script src="js/profile.js"></script> -->
+  <!-- [PH-30] & [PH-36] Wire external JS modules here once implemented: -->
+  <script src="js/api-client.js"></script>
+  <script src="js/profile.js"></script>
 </body>
 </html>

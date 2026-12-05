@@ -13,3 +13,10 @@
 # - Pillow>=10.0.0 (image MIME/header verification & sanitization for avatars)
 # - python-dotenv>=1.0.0 (load .env configuration)
 # - pytest>=8.0.0 (automated test runner per SDD Section 3.3)
+Flask>=3.0.0
+Flask-Cors>=4.0.0
+argon2-cffi>=23.1.0
+APScheduler>=3.10.0
+Pillow>=10.0.0
+python-dotenv>=1.0.0
+pytest>=8.0.0

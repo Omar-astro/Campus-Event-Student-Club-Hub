@@ -111,13 +111,14 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
   - **Views (HTML/CSS/JS):** `login.html` / `index.html`, `profile.html`, `dashboard.html` + `js/auth.js`, `js/profile.js`, `js/dashboard.js`.
   - **Tests:** `test_auth.py`, `test_student_profile_dashboard.py`.
 - **Assigned Placeholders (37):**
-  - Core & Shared Shell: **PH-01, PH-04, PH-06, PH-08, PH-09, PH-10, PH-11, PH-12, PH-28, PH-29, PH-30, PH-39**
-  - Feature Vertical (FR-01..04): **PH-13, PH-14, PH-15, PH-16, PH-17, PH-18, PH-19, PH-20, PH-21, PH-22, PH-23, PH-24, PH-25, PH-26, PH-27, PH-31, PH-32, PH-33, PH-34, PH-35, PH-36, PH-37, PH-38, PH-40, PH-41**
+  - Core & Shared Shell: **PH-01✅, PH-04✅, PH-06✅, PH-08, PH-09✅, PH-10✅, PH-11✅, PH-12✅, PH-28✅, PH-29✅, PH-30✅, PH-39✅**
+  - Feature Vertical (FR-01..04): **PH-13✅, PH-14✅, PH-15✅, PH-16✅, PH-17✅, PH-18✅, PH-19✅, PH-20✅, PH-21✅, PH-22✅, PH-23✅, PH-24✅, PH-25✅, PH-26✅, PH-27✅, PH-31, PH-32, PH-33, PH-34, PH-35, PH-36, PH-37, PH-38, PH-40, PH-41**
 
 ### 2. Abdelrahman Rabee (`202400911`) — Track B: Event Discovery, Capacity, Tickets, Attendance & Reminders
 - **Functional Requirements Owned:** **FR-05, FR-06, FR-07, FR-08** (4 FRs)
 - **GitHub Branch:** `feature/events-tickets-reminders` (do not delete after PR merge)
 - **What Abdelrahman Builds:**
+  - **Database & Seed:** Venue, Event, EventRegistration, Bookmark tables + performance indexes + seed venues/events/registrations/bookmarks + Phase 4 setup runbook.
   - **Models & Services:** `Venue`, `Event`, `EventRegistration`, `Bookmark`, and background `scheduler.py`.
   - **Controller:** `EventController` (multi-tag filtering, derived capacity, atomic seat booking + ticket generation, withdrawal, officer attendance check-in, bookmark toggle, `sendDueReminders()`).
   - **Views (HTML/CSS/JS):** `events.html` (calendar + list toggle + multi-tag filters) and `event-details.html` (capacity bar, Digital Fast Pass, bookmark toggle, officer check-in roster) + `js/events.js`.
@@ -126,18 +127,18 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
   - Schema, Seed & Docs: **PH-03, PH-05, PH-07**
   - Feature Vertical (FR-05..08): **PH-42, PH-43, PH-44, PH-45, PH-46, PH-47, PH-48, PH-49, PH-50, PH-51, PH-52, PH-53, PH-54, PH-55, PH-56**
 
-  ### 3. Ahmad Magdy (`202400517`) — Track C: Club Directory, Membership Queue, Offboarding & Phase 4 Report
-  - **Functional Requirements Owned:** **FR-09, FR-10, FR-11, FR-12** (4 FRs)
-  - **GitHub Branch:** `feature/clubs-memberships-handover` (do not delete after PR merge)
-  - **What Ahmad Builds:**
-    - **Database & Docs:** Club, Membership (partial unique pending index) & community tables in `schema.sql`, plus the Phase 4 Traceability & GitHub Audit Report (`docs/`).
-    - **Models:** `Club` and `Membership` (open auto-admit vs pending, atomic `BEGIN IMMEDIATE` review locking, sole-officer leave invariant, offboarding & leadership handover + `AuditLog`).
-    - **Controllers:** `ClubController` (`/api/clubs*`) and `MembershipController` (`/api/clubs/*/apply`, `/applications`, `/decision`, `/leave`, `/offboard`, `/handover`).
-    - **Views (HTML/CSS/JS):** `clubs.html`, `club-showcase.html`, `club-portal.html` (officer review queue, leave & leadership handover modals) + `js/clubs.js`.
-    - **Tests:** `test_clubs_and_memberships.py` (including concurrent officer review conflict & sole-officer invariant tests).
-  - **Assigned Placeholders (16):**
-    - Schema & Report: **PH-02, PH-71**
-    - Feature Vertical (FR-09..12): **PH-57, PH-58, PH-59, PH-60, PH-61, PH-62, PH-63, PH-64, PH-65, PH-66, PH-67, PH-68, PH-69, PH-70**
+### 3. Ahmad Magdy (`202400517`) — Track C: Club Directory, Membership Queue, Offboarding & Phase 4 Report
+- **Functional Requirements Owned:** **FR-09, FR-10, FR-11, FR-12** (4 FRs)
+- **GitHub Branch:** `feature/clubs-memberships-handover` (do not delete after PR merge)
+- **What Ahmad Builds:**
+  - **Database & Docs:** Club, Membership (partial unique pending index) & community tables in `schema.sql`, plus the Phase 4 Traceability & GitHub Audit Report (`docs/`).
+  - **Models:** `Club` and `Membership` (open auto-admit vs pending, atomic `BEGIN IMMEDIATE` review locking, sole-officer leave invariant, offboarding & leadership handover + `AuditLog`).
+  - **Controllers:** `ClubController` (`/api/clubs*`) and `MembershipController` (`/api/clubs/*/apply`, `/applications`, `/decision`, `/leave`, `/offboard`, `/handover`).
+  - **Views (HTML/CSS/JS):** `clubs.html`, `club-showcase.html`, `club-portal.html` (officer review queue, leave & leadership handover modals) + `js/clubs.js`.
+  - **Tests:** `test_clubs_and_memberships.py` (including concurrent officer review conflict & sole-officer invariant tests).
+- **Assigned Placeholders (16):**
+  - Schema & Report: **PH-02, PH-71**
+  - Feature Vertical (FR-09..12): **PH-57, PH-58, PH-59, PH-60, PH-61, PH-62, PH-63, PH-64, PH-65, PH-66, PH-67, PH-68, PH-69, PH-70**
 
 ---
 
