@@ -1,19 +1,44 @@
-# ============================================================================
-# Zewail Pulse — Club Domain Model Template (FR-09, FR-10, FR-12)
-# Reference: SDD Figure 4.2 & Section 4.4.3 (Table: Club)
-# Note: Code removed — placeholder comments only.
-# ============================================================================
 
-# [PH-57] Club Directory Filtering & Public Showcase Retrieval (FR-09)
-# What needs to be built here:
-# - Define class Club with attributes: clubID, name, category ('ENGINEERING'/'SCIENCE'/'ARTS'/'COMMUNITY'),
-#   mission, vision, logo, bannerImage, recruitmentStatus ('OPEN'/'BY_APPLICATION'/'CLOSED'),
-#   meetingSchedule, contactEmail, facultyAdvisorName.
-# - listClubs(category=None, search=None): query clubs with optional category/search filter and active member counts.
-# - getById(club_id): return full Club showcase details including active executive officer roster and advisor info.
+from src.db import get_db_connection
 
-# [PH-58] Club Recruitment Policy & Roster Helpers (FR-09, FR-10, FR-12)
-# What needs to be built here:
-# - isAccepting(club_id): return recruitmentStatus if in ('OPEN', 'BY_APPLICATION'), else False/CLOSED.
-# - getActiveMembers(club_id): list ACTIVE Membership rows joined with Student details.
-# - getOfficers(club_id): list ACTIVE Membership rows where officerRoleTitle IS NOT NULL.
+
+VALID_CATEGORIES = ("ENGINEERING", "SCIENCE", "ARTS", "COMMUNITY")
+
+class Club:
+
+    @staticmethod
+    def listClubs(category=None, search=None):
+        sql = """
+            SELECT
+                c.*,
+                (SELECT COUNT(*) FROM Membership m
+                 WHERE m.club_id = c.clubID AND m.status = 'ACTIVE') AS activeMemberCount,
+                (SELECT s.fullName FROM Membership m
+                 JOIN Student s ON s.studentID = m.student_id
+                 WHERE m.club_id = c.clubID
+                   AND m.status = 'ACTIVE'
+                   AND LOWER(m.officerRoleTitle) = 'president'
+                 LIMIT 1) AS presidentName
+            FROM Club c
+            WHERE 1=1
+        """
+        params = []
+
+        if category and category.strip().upper() in VALID_CATEGORIES:
+            sql += " AND c.category = ?"
+            params.append(category.strip().upper())
+
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            sql += " AND (c.name LIKE ? OR c.mission LIKE ? OR c.category LIKE ?)"
+            params.extend([term, term, term])
+
+        sql += " ORDER BY c.name ASC"
+
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(sql, params).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            conn.close()
+

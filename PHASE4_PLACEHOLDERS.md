@@ -126,18 +126,18 @@ Per CSAI 203 Course Project rules, workload is distributed **equitably (4 FRs ea
   - Schema, Seed & Docs: **PH-03, PH-05, PH-07**
   - Feature Vertical (FR-05..08): **PH-42, PH-43, PH-44, PH-45, PH-46, PH-47, PH-48, PH-49, PH-50, PH-51, PH-52, PH-53, PH-54, PH-55, PH-56**
 
-### 3. Ahmad Magdy (`202400517`) — Track C: Club Directory, Membership Queue, Offboarding & Phase 4 Report
-- **Functional Requirements Owned:** **FR-09, FR-10, FR-11, FR-12** (4 FRs)
-- **GitHub Branch:** `feature/clubs-memberships-handover` (do not delete after PR merge)
-- **What Ahmad Builds:**
-  - **Database & Docs:** Club, Membership (partial unique pending index) & community tables in `schema.sql`, plus the Phase 4 Traceability & GitHub Audit Report (`docs/`).
-  - **Models:** `Club` and `Membership` (open auto-admit vs pending, atomic `BEGIN IMMEDIATE` review locking, sole-officer leave invariant, offboarding & leadership handover + `AuditLog`).
-  - **Controllers:** `ClubController` (`/api/clubs*`) and `MembershipController` (`/api/clubs/*/apply`, `/applications`, `/decision`, `/leave`, `/offboard`, `/handover`).
-  - **Views (HTML/CSS/JS):** `clubs.html`, `club-showcase.html`, `club-portal.html` (officer review queue, leave & leadership handover modals) + `js/clubs.js`.
-  - **Tests:** `test_clubs_and_memberships.py` (including concurrent officer review conflict & sole-officer invariant tests).
-- **Assigned Placeholders (16):**
-  - Schema & Report: **PH-02, PH-71**
-  - Feature Vertical (FR-09..12): **PH-57, PH-58, PH-59, PH-60, PH-61, PH-62, PH-63, PH-64, PH-65, PH-66, PH-67, PH-68, PH-69, PH-70**
+  ### 3. Ahmad Magdy (`202400517`) — Track C: Club Directory, Membership Queue, Offboarding & Phase 4 Report
+  - **Functional Requirements Owned:** **FR-09, FR-10, FR-11, FR-12** (4 FRs)
+  - **GitHub Branch:** `feature/clubs-memberships-handover` (do not delete after PR merge)
+  - **What Ahmad Builds:**
+    - **Database & Docs:** Club, Membership (partial unique pending index) & community tables in `schema.sql`, plus the Phase 4 Traceability & GitHub Audit Report (`docs/`).
+    - **Models:** `Club` and `Membership` (open auto-admit vs pending, atomic `BEGIN IMMEDIATE` review locking, sole-officer leave invariant, offboarding & leadership handover + `AuditLog`).
+    - **Controllers:** `ClubController` (`/api/clubs*`) and `MembershipController` (`/api/clubs/*/apply`, `/applications`, `/decision`, `/leave`, `/offboard`, `/handover`).
+    - **Views (HTML/CSS/JS):** `clubs.html`, `club-showcase.html`, `club-portal.html` (officer review queue, leave & leadership handover modals) + `js/clubs.js`.
+    - **Tests:** `test_clubs_and_memberships.py` (including concurrent officer review conflict & sole-officer invariant tests).
+  - **Assigned Placeholders (16):**
+    - Schema & Report: **PH-02, PH-71**
+    - Feature Vertical (FR-09..12): **PH-57, PH-58, PH-59, PH-60, PH-61, PH-62, PH-63, PH-64, PH-65, PH-66, PH-67, PH-68, PH-69, PH-70**
 
 ---
 

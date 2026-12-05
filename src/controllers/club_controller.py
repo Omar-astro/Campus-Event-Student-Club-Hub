@@ -1,15 +1,40 @@
-# ============================================================================
-# Zewail Pulse — ClubController Flask Blueprint Template (FR-09)
-# Reference: SDD Table 4.1, Figure 4.2 & SRS FR-09
-# Note: Code removed — placeholder comments only.
-# ============================================================================
+from flask import Blueprint, jsonify, request, session
+from src.models.club import Club, VALID_CATEGORIES
+from src.models.membership import Membership
 
-# [PH-62] GET /api/clubs & GET /api/clubs/<club_id> — Club Directory & Showcase (FR-09)
-# What needs to be built here:
-# - GET /api/clubs (public Student & Visitor access): parse optional category
-#   ('ENGINEERING', 'SCIENCE', 'ARTS', 'COMMUNITY') and search query; call Club.listClubs(...)
-#   and return clubs with logos, category, recruitmentStatus badges, and active member counts.
-# - GET /api/clubs/<int:club_id> (public): call Club.getById(club_id); return 404 if not found,
-#   include mission, vision, meetingSchedule, contactEmail, facultyAdvisorName, officer roster,
-#   and current logged-in student's membership status/role if authenticated.
-#   (Note: Club branding & recruitment toggle FR-15 routes will be added in Phase 5.)
+club_bp = Blueprint("clubs", __name__, url_prefix="/api/clubs")
+
+@club_bp.route("", methods=["GET"])
+def list_clubs():
+    raw_category = (request.args.get("category") or "").strip().upper()
+    if raw_category and raw_category not in VALID_CATEGORIES:
+        return jsonify({"error": f"Invalid category '{raw_category}'."}), 400
+
+    search_query = request.args.get("q") or request.args.get("search") or ""
+    clubs = Club.listClubs(category=raw_category or None, search=search_query or None)
+
+    student_id = session.get("studentID")
+    if student_id:
+        for club in clubs:
+            membership = Membership.getStudentClubMembership(student_id, club["clubID"])
+            club["myMembershipStatus"] = membership["status"] if membership else None
+            club["myOfficerRole"] = membership["officerRoleTitle"] if membership else None
+
+    return jsonify({"clubs": clubs, "count": len(clubs)}), 200
+
+
+@club_bp.route("/<int:club_id>", methods=["GET"])
+
+def get_club_showcase(club_id:int):
+    club = Club.getById(club_id)
+    if club is None:
+        return jsonify({"error": "Club is NOT found.."}), 404
+
+    student_id = session.get("studentID")
+    if student_id:
+        membership = Membership.getStudentClubMembership(student_id, club_id)
+        club["myMembership"] = membership
+    else:
+        club["myMembership"] = None
+
+    return jsonify({"club": club}), 200
