@@ -1,32 +1,8 @@
-# ============================================================================
-# Zewail Pulse — Event Domain Model Template (FR-05, FR-06, FR-08)
-# Reference: SDD Figure 4.2, Figure 4.3 & Section 4.4.3 (Table: Event)
-# Note: Code removed — placeholder comments only.
-# ============================================================================
-
-# [PH-43] Event Discovery Queries, Multi-Tag Filtering & Showcase Details (FR-05, FR-06)
-# What needs to be built here:
-# - Define class Event with attributes: eventID, club_id (nullable), venue_id, title, description,
-#   category, majorFocus, eventDate, startTime, endTime, capacity, posterImage, approvalStatus.
-# - listEvents(search=None, category=None, major=None, date_from=None, date_to=None, only_open=False):
-#   query APPROVED events joined with Venue and Club (LEFT JOIN Club so club_id=NULL maps hostName to
-#   "University Administration" per FR-06 Scenario 6.3), dynamically computing registeredCount and availableSeats.
-# - getById(event_id): return full event metadata, venue seatingCapacity, host info, and derived capacity status.
-
-# [PH-44] Derived Capacity Calculation & 24-Hour Reminder Target Query (FR-06, FR-08)
-# What needs to be built here:
-# - getAvailableCapacity(event_id, conn=None): compute Event.capacity - COUNT(EventRegistration WHERE status='REGISTERED').
-#   Never store registeredCount in DB; always verify capacity <= Venue.seatingCapacity.
-# - isFull(event_id, conn=None): return True when getAvailableCapacity(event_id) <= 0.
-# - getEventsDueForReminder(window_start, window_end): select APPROVED events whose start timestamp falls
-#   within the 24-hour reminder window so EventController.sendDueReminders() can notify attendees & bookmarkers.
-
 from datetime import datetime
-from src.db import get_db_connection
-from event_db import row, rows
+from src.db import get_db_connection, write_transaction
 
 class EventNotFoundError(LookupError):
-  pass
+    """Raised when a requested or approved event cannot be found."""
 
 class Event:
     def __init__(
@@ -57,32 +33,44 @@ class Event:
                 v.roomNumber,
                 v.seatingCapacity,
                 COALESCE(c.name, 'University Administration') AS hostName,
-
                 (
                     SELECT COUNT(*)
                     FROM EventRegistration r
                     WHERE r.event_id = e.eventID
-                    AND r.status = 'REGISTERED'
+                      AND r.status = 'REGISTERED'
                 ) AS registeredCount,
-
                 e.capacity - (
                     SELECT COUNT(*)
                     FROM EventRegistration r
                     WHERE r.event_id = e.eventID
-                    AND r.status = 'REGISTERED'
+                      AND r.status = 'REGISTERED'
                 ) AS availableSeats
-
             FROM Event e
             JOIN Venue v ON v.venueID = e.venue_id
             LEFT JOIN Club c ON c.clubID = e.club_id
         """
 
     @staticmethod
+    def _row_to_dict(row):
+        if row is None:
+            return None
+        data = dict(row)
+        if "availableSeats" in data and data["availableSeats"] is not None:
+            data["capacityStatus"] = "Open" if data["availableSeats"] > 0 else "Full"
+        return data
+
+    @staticmethod
     def _validate_capacity(event):
         if event and event["capacity"] > event["seatingCapacity"]:
-            raise ValueError(
-                "Event capacity cannot exceed venue seating capacity"
-            )
+            raise ValueError("Event capacity cannot exceed venue seating capacity")
+
+    @staticmethod
+    def _normalize_bool(value):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in ("true", "1", "yes")
+        return bool(value)
 
     @classmethod
     def listEvents(
@@ -94,23 +82,22 @@ class Event:
         date_to=None,
         only_open=False
     ):
-
+        """Return approved events matching optional search, tag, date, and openness filters."""
         sql = cls._base_query() + " WHERE e.approvalStatus = 'APPROVED'"
         params = []
 
         if search and search.strip():
             term = f"%{search.strip()}%"
-
             sql += """
                 AND (
                     e.title LIKE ?
-                    OR e.description LIKE ?
+                    OR COALESCE(e.description, '') LIKE ?
                     OR COALESCE(c.name, 'University Administration') LIKE ?
                     OR v.buildingName LIKE ?
+                    OR v.roomNumber LIKE ?
                 )
             """
-
-            params.extend([term, term, term, term])
+            params.extend([term, term, term, term, term])
 
         if category and category.strip():
             sql += " AND LOWER(e.category) = LOWER(?)"
@@ -119,8 +106,8 @@ class Event:
         if major and major.strip():
             sql += """
                 AND (
-                    LOWER(e.majorFocus) = (LOWER)?
-                    OR e.majorFocus IN ('All','All Majors')
+                    LOWER(e.majorFocus) = LOWER(?)
+                    OR e.majorFocus IN ('All', 'All Majors')
                     OR e.majorFocus IS NULL
                 )
             """
@@ -134,68 +121,78 @@ class Event:
             sql += " AND e.eventDate <= ?"
             params.append(date_to)
 
-        if only_open:
+        if cls._normalize_bool(only_open):
             sql += """
                 AND e.capacity - (
                     SELECT COUNT(*)
                     FROM EventRegistration r
                     WHERE r.event_id = e.eventID
-                    AND r.status = 'REGISTERED'
+                      AND r.status = 'REGISTERED'
                 ) > 0
             """
 
         sql += " ORDER BY e.eventDate, e.startTime, e.eventID"
-        events = rows(sql, tuple(params))
+
+        conn = get_db_connection()
+        try:
+            fetched = conn.execute(sql, tuple(params)).fetchall()
+        finally:
+            conn.close()
+
+        events = [cls._row_to_dict(r) for r in fetched]
         for event in events:
             cls._validate_capacity(event)
-
         return events
 
     @classmethod
     def getById(cls, event_id):
-        event = row(
-            cls._base_query() + """
-                WHERE e.eventID = ?
-                AND e.approvalStatus IN ('APPROVED', 'CANCELLED')
-            """,
-            (event_id,)
-        )
-      
+        """Fetch a single event with venue, host, and derived capacity details."""
+        conn = get_db_connection()
+        try:
+            fetched = conn.execute(
+                cls._base_query() + """
+                    WHERE e.eventID = ?
+                      AND e.approvalStatus IN ('APPROVED', 'CANCELLED')
+                """,
+                (event_id,)
+            ).fetchone()
+        finally:
+            conn.close()
+
+        event = cls._row_to_dict(fetched)
         cls._validate_capacity(event)
         return event
 
     @staticmethod
     def getAvailableCapacity(event_id, conn=None):
+        """Compute remaining seats for an approved event."""
         owns_connection = conn is None
         if owns_connection:
-            conn = get_connection()
+            conn = get_db_connection()
         try:
             data = conn.execute(
                 """
                 SELECT
                     e.capacity,
+                    e.approvalStatus,
                     v.seatingCapacity,
-                    COUNT(
-                        CASE WHEN r.status = 'REGISTERED' THEN 1 END
-                    ) AS registeredCount
+                    COUNT(CASE WHEN r.status = 'REGISTERED' THEN 1 END) AS registeredCount
                 FROM Event e
                 JOIN Venue v ON v.venueID = e.venue_id
-                LEFT JOIN EventRegistration r
-                    ON r.event_id = e.eventID
+                LEFT JOIN EventRegistration r ON r.event_id = e.eventID
                 WHERE e.eventID = ?
-                GROUP BY e.eventID, e.capacity, v.seatingCapacity
+                GROUP BY e.eventID, e.capacity, e.approvalStatus, v.seatingCapacity
                 """,
                 (event_id,)
             ).fetchone()
 
             if not data or data["approvalStatus"] != "APPROVED":
-                raise EventNotError("Event not found")
+                raise EventNotFoundError("Event not found")
 
             if data["capacity"] > data["seatingCapacity"]:
                 raise ValueError("Event capacity cannot exceed venue seating capacity")
 
             return int(data["capacity"] - data["registeredCount"])
-
         finally:
             if owns_connection:
                 conn.close()
@@ -204,34 +201,125 @@ class Event:
     def isFull(cls, event_id, conn=None):
         return cls.getAvailableCapacity(event_id, conn) <= 0
 
-    @staticmethod
-    def getEventsDueForReminder(window_start, window_end):
-        return rows(
-            """
-            SELECT
-                e.*,
-                v.buildingName,
-                v.roomNumber,
-                v.seatingCapacity,
-                COALESCE(
-                    c.name,
-                    'University Administration'
-                ) AS hostName
-
-            FROM Event e
-
-            JOIN Venue v ON v.venueID = e.venue_id
-
-            LEFT JOIN Club c ON c.clubID = e.club_id
-
-            WHERE e.approvalStatus = 'APPROVED'
-
-            AND datetime(
-                e.eventDate || ' ' || e.startTime
-            )
-            BETWEEN datetime(?) AND datetime(?)
-
-            ORDER BY e.eventDate, e.startTime
-            """,
-            (window_start, window_end)
+    @classmethod
+    def getEventsDueForReminder(cls, window_start, window_end):
+        """Return approved events whose start datetime falls within [window_start, window_end]."""
+        start_str = (
+            window_start.strftime("%Y-%m-%d %H:%M:%S")
+            if isinstance(window_start, datetime)
+            else str(window_start)
         )
+        end_str = (
+            window_end.strftime("%Y-%m-%d %H:%M:%S")
+            if isinstance(window_end, datetime)
+            else str(window_end)
+        )
+
+        conn = get_db_connection()
+        try:
+            fetched = conn.execute(
+                """
+                SELECT
+                    e.*,
+                    v.buildingName,
+                    v.roomNumber,
+                    v.seatingCapacity,
+                    COALESCE(c.name, 'University Administration') AS hostName
+                FROM Event e
+                JOIN Venue v ON v.venueID = e.venue_id
+                LEFT JOIN Club c ON c.clubID = e.club_id
+                WHERE e.approvalStatus = 'APPROVED'
+                  AND datetime(e.eventDate || ' ' || e.startTime)
+                      BETWEEN datetime(?) AND datetime(?)
+                ORDER BY e.eventDate, e.startTime
+                """,
+                (start_str, end_str)
+            ).fetchall()
+        finally:
+            conn.close()
+
+        return [cls._row_to_dict(r) for r in fetched]
+
+    @staticmethod
+    def isClubOfficer(student_id, club_id):
+        """Check whether a student holds an active officer role for the given club."""
+        if not student_id or club_id is None:
+            return False
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                """
+                SELECT 1
+                FROM Membership
+                WHERE student_id = ?
+                  AND club_id = ?
+                  AND status = 'ACTIVE'
+                  AND officerRoleTitle IS NOT NULL
+                  AND TRIM(officerRoleTitle) <> ''
+                LIMIT 1
+                """,
+                (student_id, club_id)
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+    @staticmethod
+    def hasReminderBeenDispatched(event_id):
+        """Check AuditLog to prevent duplicate registration reminders in the 24h window."""
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                """
+                SELECT 1
+                FROM AuditLog
+                WHERE actionType = 'EVENT_REMINDER_SENT'
+                  AND targetEntity = ?
+                LIMIT 1
+                """,
+                (f"Event:{event_id}",)
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+    @staticmethod
+    def recordReminderDispatched(event_id, recipient_count):
+        """Record that 24-hour reminders were dispatched for this event."""
+        with write_transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO AuditLog (user_id, actionType, targetEntity, details, timestamp)
+                VALUES (NULL, 'EVENT_REMINDER_SENT', ?, ?, datetime('now'))
+                """,
+                (f"Event:{event_id}", f"Dispatched reminders to {recipient_count} recipients")
+            )
+
+    @staticmethod
+    def hasRecipientReminderBeenDispatched(event_id, email):
+        import hashlib
+        recipient_key = hashlib.sha256(email.lower().encode("utf-8")).hexdigest()[:16]
+        target = f"Event:{event_id}:{recipient_key}"
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM AuditLog WHERE actionType = 'EVENT_REMINDER_SENT' AND targetEntity = ? LIMIT 1",
+                (target,)
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+    @staticmethod
+    def recordRecipientReminderDispatched(event_id, email):
+        import hashlib
+        recipient_key = hashlib.sha256(email.lower().encode("utf-8")).hexdigest()[:16]
+        target = f"Event:{event_id}:{recipient_key}"
+        with write_transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO AuditLog (user_id, actionType, targetEntity, details, timestamp)
+                VALUES (NULL, 'EVENT_REMINDER_SENT', ?, ?, datetime('now'))
+                """,
+                (target, f"Reminder sent to {email}")
+            )
