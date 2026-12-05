@@ -102,6 +102,18 @@ class User:
             conn.close()
 
     @classmethod
+    def findById(cls, user_id):
+        conn = get_db_connection()
+        try:
+            row = conn.execute(
+                "SELECT * FROM User WHERE userID = ?",
+                (user_id,),
+            ).fetchone()
+            return cls.from_row(row)
+        finally:
+            conn.close()
+
+    @classmethod
     def create_student_user(
         cls,
         email,
