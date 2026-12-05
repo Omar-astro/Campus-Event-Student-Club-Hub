@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
-from src.db import get_db_connection, write_transaction
+from src.db import DatabaseError, get_db_connection, write_transaction
 
 _EMAIL_RE = re.compile(r"^[a-z0-9._%+-]+@zewailcity\.edu\.eg$")
 _STUDENT_ID_RE = re.compile(r"^202\d{6}$")
@@ -167,12 +167,16 @@ class User:
                     (user_id,),
                 ).fetchone()
                 return cls.from_row(row)
-        except sqlite3.IntegrityError as exc:
-            msg = str(exc).lower()
-            if "user.email" in msg or "email" in msg:
-                raise UserDomainError("Email is already registered.") from exc
-            if "student.studentid" in msg or "studentid" in msg:
-                raise UserDomainError("Student ID is already registered.") from exc
+        except (sqlite3.IntegrityError, DatabaseError) as exc:
+            cause = exc.__cause__ if isinstance(exc, DatabaseError) else exc
+            if isinstance(cause, sqlite3.IntegrityError):
+                msg = str(cause).lower()
+                if "user.email" in msg or "email" in msg:
+                    raise UserDomainError("Email is already registered.") from exc
+                if "student.studentid" in msg or "studentid" in msg:
+                    raise UserDomainError("Student ID is already registered.") from exc
+                raise UserDomainError("Account already exists.") from exc
+            raise
             raise UserDomainError("Could not create student user due to a constraint error.") from exc
 
     # [PH-15] User Authentication & Brute-Force Lockout Logic (FR-02, NFR-2)

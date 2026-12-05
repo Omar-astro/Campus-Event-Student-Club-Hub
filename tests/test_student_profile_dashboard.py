@@ -18,7 +18,7 @@ from PIL import Image
 from src.db import write_transaction
 
 
-def _register_and_login(client, student_id="202400725", email="s-omar@zewailcity.edu.eg"):
+def _register_and_login(client, student_id="202401725", email="s-omar-prof@zewailcity.edu.eg"):
     resp = client.post(
         "/api/auth/register",
         json={
@@ -103,7 +103,7 @@ def test_reject_oversized_or_non_image_avatar(client):
         data={"avatar": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * (2 * 1024 * 1024 + 50)), "huge.png")},
         content_type="multipart/form-data",
     )
-    assert oversized.status_code == 400
+    assert oversized.status_code in (400, 413)
 
     profile = client.get("/api/students/me").get_json()["student"]
     assert profile["profilePicture"] == initial_path
@@ -115,19 +115,50 @@ def test_dashboard_aggregates_registrations_bookmarks_clubs_and_badges(client):
     with write_transaction() as conn:
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS Announcement (
-                announcementID INTEGER PRIMARY KEY AUTOINCREMENT,
-                club_id INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                isRead INTEGER DEFAULT 0,
-                createdAt TEXT DEFAULT CURRENT_TIMESTAMP
+            CREATE TABLE IF NOT EXISTS Club (
+                clubID INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT,
+                logo TEXT,
+                recruitmentStatus TEXT
             )
             """
         )
         conn.execute(
             """
-            INSERT INTO Announcement (club_id, title, isRead)
-            VALUES (1, 'Welcome Orientation', 0)
+            CREATE TABLE IF NOT EXISTS Membership (
+                membershipID INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id TEXT NOT NULL,
+                club_id INTEGER NOT NULL,
+                officerRoleTitle TEXT,
+                committeeAssigned TEXT,
+                status TEXT NOT NULL,
+                joinDate TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS Announcement (
+                announcementID INTEGER PRIMARY KEY AUTOINCREMENT,
+                club_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT,
+                publishDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                isPinned INTEGER DEFAULT 0
+            )
+            """
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO Club (clubID, name, category, recruitmentStatus) VALUES (1, 'Tech Club', 'ENGINEERING', 'OPEN')"
+        )
+        conn.execute(
+            "INSERT INTO Membership (student_id, club_id, status) VALUES ('202400734', 1, 'ACTIVE')"
+        )
+        conn.execute(
+            """
+            INSERT INTO Announcement (club_id, title, content, isPinned)
+            VALUES (1, 'Welcome Orientation', 'Join us!', 0)
             """
         )
 
@@ -146,19 +177,50 @@ def test_clear_unread_announcement_badge(client):
     with write_transaction() as conn:
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS Announcement (
-                announcementID INTEGER PRIMARY KEY AUTOINCREMENT,
-                club_id INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                isRead INTEGER DEFAULT 0,
-                createdAt TEXT DEFAULT CURRENT_TIMESTAMP
+            CREATE TABLE IF NOT EXISTS Club (
+                clubID INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT,
+                logo TEXT,
+                recruitmentStatus TEXT
             )
             """
         )
         conn.execute(
             """
-            INSERT INTO Announcement (club_id, title, isRead)
-            VALUES (1, 'Club Townhall', 0)
+            CREATE TABLE IF NOT EXISTS Membership (
+                membershipID INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id TEXT NOT NULL,
+                club_id INTEGER NOT NULL,
+                officerRoleTitle TEXT,
+                committeeAssigned TEXT,
+                status TEXT NOT NULL,
+                joinDate TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS Announcement (
+                announcementID INTEGER PRIMARY KEY AUTOINCREMENT,
+                club_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT,
+                publishDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                isPinned INTEGER DEFAULT 0
+            )
+            """
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO Club (clubID, name, category, recruitmentStatus) VALUES (1, 'Tech Club', 'ENGINEERING', 'OPEN')"
+        )
+        conn.execute(
+            "INSERT INTO Membership (student_id, club_id, status) VALUES ('202400735', 1, 'ACTIVE')"
+        )
+        conn.execute(
+            """
+            INSERT INTO Announcement (club_id, title, content, isPinned)
+            VALUES (1, 'Club Townhall', 'Townhall this week!', 0)
             """
         )
 

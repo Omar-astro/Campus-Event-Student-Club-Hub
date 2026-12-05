@@ -13,11 +13,10 @@
 -- - Include sample students who serve as Club Officers (e.g., President, Event Head) so FR-07 roster check-in
 --   and FR-11/FR-12 officer workflows can be tested immediately in Phase 4.
 
--- Note: Replace the placeholder Argon2id hashes below once argon2-cffi is installed (PH-08):
---   python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('Student@1234'))"
+-- Seed passwords: Admin@1234 (admin), Student@1234 (students)
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('admin@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoAdminHashReplaceInPH08', 'ADMIN', 1);
+VALUES ('admin@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$ovP4m4/TGj/1o8+baPdMLw$OMAdstreqkmxWX5bpaJ1p8AFlQfy0gTVbsIGvSp8I0w', 'ADMIN', 1);
 
 INSERT OR IGNORE INTO WebsiteAdmin (userID, adminStaffEmail, departmentOffice, permissionsLevel)
 VALUES (
@@ -28,19 +27,19 @@ VALUES (
 );
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('s-omar.ashraf@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+VALUES ('s-omar.ashraf@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1);
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('s-abdelrahman.rabee@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+VALUES ('s-abdelrahman.rabee@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1);
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('s-ahmad.magdy@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+VALUES ('s-ahmad.magdy@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1);
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('s-mazen.mohamed@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+VALUES ('s-mazen.mohamed@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1);
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
-VALUES ('s-youssef.tarek@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+VALUES ('s-youssef.tarek@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1);
 
 INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
 VALUES (

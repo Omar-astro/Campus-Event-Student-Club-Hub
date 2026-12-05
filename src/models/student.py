@@ -61,6 +61,18 @@ class Student:
         self.bio = bio
         self.profilePicture = profilePicture
 
+    def to_dict(self):
+        return {
+            "studentID": self.studentID,
+            "userID": self.userID,
+            "fullName": self.fullName,
+            "phoneNumber": self.phoneNumber,
+            "major": self.major,
+            "cohortYear": self.cohortYear,
+            "bio": self.bio,
+            "profilePicture": self.profilePicture,
+        }
+
     @classmethod
     def from_row(cls, row):
         if row is None:

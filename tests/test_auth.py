@@ -23,9 +23,9 @@ def test_valid_student_registration_instant_activation(client):
     resp = client.post(
         "/api/auth/register",
         json={
-            "studentID": "202400725",
+            "studentID": "202401725",
             "fullName": "Omar Ashraf",
-            "email": "s-omar@zewailcity.edu.eg",
+            "email": "s-omar-reg@zewailcity.edu.eg",
             "password": "StrongPass!2026",
         },
     )
@@ -33,11 +33,11 @@ def test_valid_student_registration_instant_activation(client):
     data = resp.get_json()
     assert data["user"]["isVerified"] is True
     assert data["user"]["role"] == "STUDENT"
-    assert data["student"]["studentID"] == "202400725"
+    assert data["student"]["studentID"] == "202401725"
 
     me_resp = client.get("/api/auth/me")
     assert me_resp.status_code == 200
-    assert me_resp.get_json()["student"]["studentID"] == "202400725"
+    assert me_resp.get_json()["student"]["studentID"] == "202401725"
 
 
 def test_reject_non_institutional_email_and_duplicate_id(client):

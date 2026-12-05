@@ -98,7 +98,7 @@ def register():
         return jsonify({"error": "Validation failed.", "errors": errors}), 400
 
     try:
-        user, student = User.create_student_user(
+        user = User.create_student_user(
             email=email,
             raw_password=password,
             studentID=student_id,
@@ -108,6 +108,7 @@ def register():
             cohortYear=data.get("cohortYear"),
             bio=data.get("bio"),
         )
+        student = Student.getByUserId(user.userID)
     except UserDomainError as exc:
         msg = str(exc)
         lowered = msg.lower()
