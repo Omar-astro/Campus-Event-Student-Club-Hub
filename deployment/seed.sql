@@ -13,6 +13,96 @@
 -- - Include sample students who serve as Club Officers (e.g., President, Event Head) so FR-07 roster check-in
 --   and FR-11/FR-12 officer workflows can be tested immediately in Phase 4.
 
+-- Note: Replace the placeholder Argon2id hashes below once argon2-cffi is installed (PH-08):
+--   python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('Student@1234'))"
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('admin@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoAdminHashReplaceInPH08', 'ADMIN', 1);
+
+INSERT OR IGNORE INTO WebsiteAdmin (userID, adminStaffEmail, departmentOffice, permissionsLevel)
+VALUES (
+    (SELECT userID FROM User WHERE email = 'admin@zewailcity.edu.eg'),
+    'studentlife-admin@zewailcity.edu.eg',
+    'Student Life & Activities Office',
+    'SUPER_ADMIN'
+);
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('s-omar.ashraf@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('s-abdelrahman.rabee@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('s-ahmad.magdy@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('s-mazen.mohamed@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+
+INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
+VALUES ('s-youssef.tarek@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$demoStudentHashReplaceInPH08', 'STUDENT', 1);
+
+INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
+VALUES (
+    '202400725',
+    (SELECT userID FROM User WHERE email = 's-omar.ashraf@zewailcity.edu.eg'),
+    'Omar Ashraf',
+    '01000000725',
+    'CSAI',
+    2024,
+    'CSAI student interested in software engineering and campus tech clubs.',
+    NULL
+);
+
+INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
+VALUES (
+    '202400911',
+    (SELECT userID FROM User WHERE email = 's-abdelrahman.rabee@zewailcity.edu.eg'),
+    'Abdelrahman Rabee',
+    '01000000911',
+    'CSAI',
+    2024,
+    'Event organizer and robotics enthusiast.',
+    NULL
+);
+
+INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
+VALUES (
+    '202400517',
+    (SELECT userID FROM User WHERE email = 's-ahmad.magdy@zewailcity.edu.eg'),
+    'Ahmad Magdy',
+    '01000000517',
+    'CSAI',
+    2024,
+    'Building student communities and managing club operations.',
+    NULL
+);
+
+INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
+VALUES (
+    '202300142',
+    (SELECT userID FROM User WHERE email = 's-mazen.mohamed@zewailcity.edu.eg'),
+    'Mazen Mohamed',
+    '01000000142',
+    'Nanotechnology',
+    2023,
+    'Research assistant and science outreach volunteer.',
+    NULL
+);
+
+INSERT OR IGNORE INTO Student (studentID, userID, fullName, phoneNumber, major, cohortYear, bio, profilePicture)
+VALUES (
+    '202500318',
+    (SELECT userID FROM User WHERE email = 's-youssef.tarek@zewailcity.edu.eg'),
+    'Youssef Tarek',
+    '01000000318',
+    'Aerospace Engineering',
+    2025,
+    NULL,
+    NULL
+);
+
+
 -- [PH-05] Seed Venues, Clubs, Memberships, Events, Registrations & Bookmarks
 -- What needs to be built here:
 -- - Insert 3-5 campus Venues (e.g., Nano Tech Lab 102, Ahmed Zewail Grand Hall, Engineering Atrium) with realistic seatingCapacity.
