@@ -14,9 +14,9 @@ const state = {
     currentMonth: new Date()
 };
 
-let toastTimer = null;
+let eventsToastTimer = null;
 
-async function apiRequest(url, options = {}) {
+async function eventsApiRequest(url, options = {}) {
     const response = await fetch(url, {
         credentials: "same-origin",
         headers: {
@@ -45,7 +45,7 @@ function getPayload(data, key) {
 
 function showMessage(message, title = "Zewail Pulse", isError = false) {
     if (typeof window.showToast === "function") {
-        window.showToast(message, isError ? "error" : "info");
+        window.showToast(title, message, isError ? "error" : "info");
         return;
     }
 
@@ -64,8 +64,8 @@ function showMessage(message, title = "Zewail Pulse", isError = false) {
     if (toastIcon) toastIcon.textContent = isError ? "error" : "info";
 
     toast.classList.remove("translate-y-32", "opacity-0", "pointer-events-none");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
+    clearTimeout(eventsToastTimer);
+    eventsToastTimer = setTimeout(() => {
         toast.classList.add("translate-y-32", "opacity-0", "pointer-events-none");
     }, 3500);
 }
@@ -174,7 +174,7 @@ async function loadEvents() {
     try {
         const query = params.toString();
         const url = query ? `${API_BASE}?${query}` : API_BASE;
-        const response = await apiRequest(url);
+        const response = await eventsApiRequest(url);
         const events = getPayload(response, "events");
         state.events = Array.isArray(events) ? events : [];
 
@@ -569,7 +569,7 @@ async function toggleRegistration(event) {
     const method = event.isRegistered ? "DELETE" : "POST";
 
     try {
-        const response = await apiRequest(`${API_BASE}/${id}/register`, { method });
+        const response = await eventsApiRequest(`${API_BASE}/${id}/register`, { method });
         if (method === "POST") {
             const ticketCode = response.ticketCode || getPayload(response, "registration")?.ticketCode;
             event.isRegistered = true;
@@ -594,7 +594,7 @@ async function toggleRegistration(event) {
 
 async function toggleBookmark(event, button) {
     try {
-        const response = await apiRequest(`${API_BASE}/${getEventId(event)}/bookmark`, {
+        const response = await eventsApiRequest(`${API_BASE}/${getEventId(event)}/bookmark`, {
             method: "POST"
         });
         event.isBookmarked = Boolean(response.bookmarked);
@@ -688,7 +688,7 @@ async function loadEventDetails() {
     }
 
     try {
-        const response = await apiRequest(`${API_BASE}/${encodeURIComponent(eventId)}`);
+        const response = await eventsApiRequest(`${API_BASE}/${encodeURIComponent(eventId)}`);
         const event = getPayload(response, "event");
         state.currentEvent = event;
         renderEventDetails(event);
@@ -805,7 +805,7 @@ async function toggleDetailRegistration(event) {
     const method = event.isRegistered ? "DELETE" : "POST";
 
     try {
-        const response = await apiRequest(`${API_BASE}/${id}/register`, { method });
+        const response = await eventsApiRequest(`${API_BASE}/${id}/register`, { method });
         if (method === "POST") {
             const ticketCode = response.ticketCode || getPayload(response, "registration")?.ticketCode;
             event.isRegistered = true;
@@ -837,7 +837,7 @@ async function initializeOfficerRoster(eventId) {
     if (!panel) return;
 
     try {
-        const response = await apiRequest(`${API_BASE}/${eventId}/roster`);
+        const response = await eventsApiRequest(`${API_BASE}/${eventId}/roster`);
         const attendees = response.roster ?? response.attendees ?? [];
         panel.classList.remove("hidden");
         panel.classList.add("flex");
@@ -911,7 +911,7 @@ function renderRoster(attendees, eventId) {
 
 async function updateAttendance(eventId, registrationId, status) {
     try {
-        await apiRequest(`${API_BASE}/${eventId}/roster/${registrationId}`, {
+        await eventsApiRequest(`${API_BASE}/${eventId}/roster/${registrationId}`, {
             method: "PATCH",
             body: JSON.stringify({ attendanceStatus: status })
         });

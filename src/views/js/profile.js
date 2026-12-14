@@ -117,16 +117,19 @@
         clubsList.innerHTML = `<p class="font-body-sm text-on-surface-variant">No club affiliations yet. Explore student clubs to join!</p>`;
       } else {
         clubsList.innerHTML = memberships
-          .map(
-            (m) => `
+          .map((m) => {
+            const clubId = m.clubID ?? m.club_id;
+            const clubName = m.name || m.clubName || `Club #${clubId}`;
+            const role = m.officerRoleTitle || m.role || "MEMBER";
+            return `
               <div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
                 <div>
-                  <p class="font-title-sm font-semibold text-primary">${escapeHtml(m.clubName || `Club #${m.club_id}`)}</p>
-                  <p class="font-caption text-on-surface-variant">${escapeHtml(m.role || "MEMBER")} · ${escapeHtml(m.status || "ACTIVE")}</p>
+                  <p class="font-title-sm font-semibold text-primary">${escapeHtml(clubName)}</p>
+                  <p class="font-caption text-on-surface-variant">${escapeHtml(role)} · ${escapeHtml(m.status || "ACTIVE")}</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm">${escapeHtml(m.status || "ACTIVE")}</span>
-              </div>`
-          )
+              </div>`;
+          })
           .join("");
       }
     }

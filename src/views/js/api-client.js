@@ -199,10 +199,59 @@ async function hydrateNotifications() {
   }
 }
 
+function renderGlobalHeaderControls() {
+  const container = document.getElementById('globalHeaderControls');
+  if (!container || container.children.length > 0) return;
+
+  container.innerHTML = `
+    <div class="relative hidden md:block w-64">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+      <input id="headerSearchInput" type="text" placeholder="Search events..." class="w-full h-10 pl-10 pr-4 rounded-full bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" />
+    </div>
+    <div class="relative">
+      <button id="notifBellBtn" type="button" aria-label="Notifications" class="relative w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[22px]">notifications</span>
+        <span id="notifUnreadCount" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-on-secondary text-[11px] font-bold flex items-center justify-center">0</span>
+      </button>
+      <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-72 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 z-50 overflow-hidden"></div>
+    </div>
+    <div class="relative">
+      <button id="userProfileBtn" type="button" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-surface-container-low hover:bg-surface-container transition-colors">
+        <div id="headerUserAvatar" class="w-8 h-8 rounded-full bg-primary text-on-primary font-semibold text-xs flex items-center justify-center overflow-hidden">ZP</div>
+        <div class="hidden sm:flex flex-col text-left">
+          <span id="headerUserName" class="font-label-sm font-semibold text-primary leading-tight">Student</span>
+          <span id="headerUserSubtitle" class="font-caption text-[11px] text-on-surface-variant leading-tight">Zewail City</span>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+      </button>
+      <div id="userProfileDropdown" class="hidden absolute right-0 mt-2 w-60 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 z-50 p-2">
+        <div class="px-3 py-2 border-b border-outline-variant/30 mb-1">
+          <p id="dropdownUserName" class="font-title-sm font-semibold text-primary truncate">Student</p>
+          <p id="dropdownUserEmail" class="font-caption text-on-surface-variant truncate"></p>
+          <span id="dropdownUserRole" class="inline-block mt-1 px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold uppercase">STUDENT</span>
+        </div>
+        <a href="profile.html" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[18px]">person</span>
+          My Profile
+        </a>
+        <a href="dashboard.html" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[18px]">dashboard</span>
+          Dashboard
+        </a>
+        <button id="logoutBtn" type="button" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-error hover:bg-error-container/30 mt-1">
+          <span class="material-symbols-outlined text-[18px]">logout</span>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const page = window.location.pathname.split('/').pop() || 'index.html';
   const isPublicPage = page === 'login.html' || page === 'index.html';
 
+  renderGlobalHeaderControls();
   wireHeaderControls();
 
   if (isPublicPage) return;

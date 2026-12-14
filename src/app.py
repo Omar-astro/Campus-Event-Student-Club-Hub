@@ -10,12 +10,33 @@ from werkzeug.exceptions import HTTPException
 
 from src.config import get_config
 import src.controllers as controllers
-from src.db import DatabaseError, get_db_connection
+from src.db import DatabaseError, get_db_connection, init_db
 
 
 def _ensure_upload_directories(upload_folder: str) -> None:
     os.makedirs(upload_folder, exist_ok=True)
     os.makedirs(os.path.join(upload_folder, "avatars"), exist_ok=True)
+
+
+def _ensure_database_initialized(app: Flask) -> None:
+    """Initialize schema and seed data on first run if the SQLite database has no tables."""
+    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
+        return
+
+    db_path = app.config.get("DATABASE_PATH")
+    conn = get_db_connection(db_path)
+    try:
+        has_student_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Student';"
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if has_student_table is None:
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        schema_path = os.path.join(project_root, "deployment", "schema.sql")
+        seed_path = os.path.join(project_root, "deployment", "seed.sql")
+        init_db(db_path=db_path, schema_path=schema_path, seed_path=seed_path)
 
 
 def _register_error_handlers(app: Flask) -> None:
@@ -67,6 +88,7 @@ def create_app(config_class=None) -> Flask:
     )
 
     _ensure_upload_directories(app.config["UPLOAD_FOLDER"])
+    _ensure_database_initialized(app)
 
     if hasattr(controllers, "register_blueprints"):
         controllers.register_blueprints(app)

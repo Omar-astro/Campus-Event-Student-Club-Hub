@@ -109,24 +109,36 @@
 
     const regCards = regs
       .map((reg, idx) => {
-        const cap = Number(reg.maxCapacity) || 0;
+        const cap = Number(reg.capacity ?? reg.maxCapacity) || 0;
         const count = Number(reg.registeredCount) || 0;
         const pct = cap > 0 ? Math.min(100, Math.round((count / cap) * 100)) : 0;
+        const venueText =
+          reg.venueName ||
+          [reg.buildingName, reg.roomNumber].filter(Boolean).join(" · ") ||
+          "Campus Venue";
+        const metaText =
+          cap > 0
+            ? `${count}/${cap} seats filled`
+            : [reg.eventDate, reg.category].filter(Boolean).join(" · ") || "Confirmed seat";
+        const progressHtml =
+          cap > 0
+            ? `<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+              <div class="h-full bg-secondary rounded-full" style="width: ${pct}%"></div>
+            </div>`
+            : "";
         return `
           <article class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-sm">
             <div class="flex items-start justify-between gap-space-md">
               <div>
                 <span class="px-2.5 py-0.5 rounded-full bg-secondary/15 text-secondary font-label-sm font-semibold">Confirmed RSVP</span>
                 <h3 class="font-headline-md font-bold text-primary mt-1">${escapeHtml(reg.title)}</h3>
-                <p class="font-body-sm text-on-surface-variant">${escapeHtml(reg.startTime || "")} · ${escapeHtml(reg.venueName || "Campus Venue")}</p>
+                <p class="font-body-sm text-on-surface-variant">${escapeHtml(reg.startTime || "")} · ${escapeHtml(venueText)}</p>
               </div>
               <span class="font-mono font-semibold text-primary bg-surface-container-low px-3 py-1 rounded-lg">${escapeHtml(reg.ticketCode || "")}</span>
             </div>
-            <div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-              <div class="h-full bg-secondary rounded-full" style="width: ${pct}%"></div>
-            </div>
+            ${progressHtml}
             <div class="flex items-center justify-between pt-2">
-              <span class="font-caption text-on-surface-variant">${count}/${cap || "Open"} seats filled</span>
+              <span class="font-caption text-on-surface-variant">${escapeHtml(metaText)}</span>
               <div class="flex items-center gap-space-sm">
                 <button type="button" data-fastpass-index="${idx}" class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label-sm font-semibold">Fast Pass</button>
                 <button type="button" data-withdraw-event="${reg.eventID}" class="px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-error-container text-error font-label-sm font-semibold">Withdraw</button>
@@ -198,15 +210,18 @@
 
     sidebar.innerHTML = memberships
       .map((m) => {
-        const isOfficer = m.status === "ACTIVE" && m.role && m.role !== "MEMBER";
+        const clubId = m.clubID ?? m.club_id;
+        const clubName = m.name || m.clubName || `Club #${clubId}`;
+        const role = m.officerRoleTitle || m.role || "MEMBER";
+        const isOfficer = m.status === "ACTIVE" && role && role !== "MEMBER";
         const portalLink = isOfficer
-          ? `<a href="club-portal.html?club_id=${encodeURIComponent(m.club_id)}" class="font-label-sm text-secondary hover:underline">Officer Portal</a>`
+          ? `<a href="club-portal.html?id=${encodeURIComponent(clubId)}" class="font-label-sm text-secondary hover:underline">Officer Portal</a>`
           : "";
         return `
           <div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between gap-2">
             <div>
-              <p class="font-title-sm font-semibold text-primary">${escapeHtml(m.clubName || `Club #${m.club_id}`)}</p>
-              <p class="font-caption text-on-surface-variant">${escapeHtml(m.role || "MEMBER")} · ${escapeHtml(m.status || "ACTIVE")}</p>
+              <p class="font-title-sm font-semibold text-primary">${escapeHtml(clubName)}</p>
+              <p class="font-caption text-on-surface-variant">${escapeHtml(role)} · ${escapeHtml(m.status || "ACTIVE")}</p>
             </div>
             ${portalLink}
           </div>`;

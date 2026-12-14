@@ -137,14 +137,18 @@
 
     const eventCard = nextEvent
       ? (() => {
-          const cap = Number(nextEvent.maxCapacity) || 0;
+          const cap = Number(nextEvent.capacity ?? nextEvent.maxCapacity) || 0;
           const reg = Number(nextEvent.registeredCount) || 0;
           const pct = cap > 0 ? Math.min(100, Math.round((reg / cap) * 100)) : 0;
+          const venueText =
+            nextEvent.venueName ||
+            [nextEvent.buildingName, nextEvent.roomNumber].filter(Boolean).join(" · ") ||
+            "Zewail City Campus";
           return `
             <div class="p-space-md rounded-xl bg-surface-container-lowest/10 backdrop-blur-md text-on-primary">
               <span class="font-label-sm uppercase tracking-wider text-secondary-fixed">Next Featured Event</span>
               <h3 class="font-title-md font-bold mt-1">${escapeHtml(nextEvent.title)}</h3>
-              <p class="font-caption text-primary-fixed-dim mt-1">${escapeHtml(nextEvent.venueName || "Zewail City Campus")}</p>
+              <p class="font-caption text-primary-fixed-dim mt-1">${escapeHtml(venueText)}</p>
               <div class="w-full h-1.5 bg-surface-container-lowest/20 rounded-full mt-3 overflow-hidden">
                 <div class="h-full bg-secondary-fixed rounded-full" style="width: ${pct}%"></div>
               </div>
@@ -163,7 +167,7 @@
         <div class="p-space-md rounded-xl bg-surface-container-lowest/10 backdrop-blur-md text-on-primary">
           <span class="font-label-sm uppercase tracking-wider text-secondary-fixed">${escapeHtml(featuredClub.category || "Student Club")}</span>
           <h3 class="font-title-md font-bold mt-1">${escapeHtml(featuredClub.name)}</h3>
-          <p class="font-caption text-primary-fixed-dim mt-1">${Number(featuredClub.memberCount) || 0} Active Members</p>
+          <p class="font-caption text-primary-fixed-dim mt-1">${Number(featuredClub.activeMemberCount ?? featuredClub.memberCount) || 0} Active Members</p>
         </div>`
       : `
         <div class="p-space-md rounded-xl bg-surface-container-lowest/10 backdrop-blur-md text-on-primary">
