@@ -127,3 +127,20 @@ if __name__ == "__main__":
     application = create_app()
     application.run(host="127.0.0.1", port=5000, debug=application.config.get("DEBUG", False))
 
+# =========================================================================
+# [P5-03] Phase 5 App Core Updates (Omar Ashraf — feature/p5-admin-governance-devops)
+# What needs to be updated here:
+# 1. Create /uploads/banners (and /uploads/posters) in _ensure_upload_directories() for FR-15.
+# 2. Ensure NFR-4 styled error response for HTML requests vs JSON API requests (0 stack traces).
+# 3. Support HOST/PORT env vars & Gunicorn WSGI entrypoint (`src.app:create_app()`).
+#
+# [B1A-01 / B1B-01] BONUS 1A & 1B Slot (Dedicated Branch: bonus/blueprints-app-factory):
+# 1. Refactor create_app(config_name=None) to accept string env names
+#    ("development", "testing", "production") cleanly via get_config(config_name).
+# 2. Move /api/health, /uploads/<filename>, and / static routes into a dedicated
+#    system_bp Blueprint so app.py contains zero inline route handlers (Bonus 1A).
+# 3. Initialize CORS, DatabaseManager, NotificationAdapter, and APScheduler lazily
+#    via src/extensions.py with zero global mutable state (Bonus 1B).
+# =========================================================================
+
+

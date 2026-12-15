@@ -264,3 +264,18 @@ SELECT b.student_id, e.eventID, 0, datetime('now')
 FROM bookmark_seed b JOIN Event e ON e.title = b.event_title;
 
 COMMIT;
+
+-- =========================================================================
+-- [P5-02] Phase 5 Seed Data Expansion (Omar Ashraf)
+-- What needs to be added here (inside transaction, idempotent INSERT OR IGNORE):
+-- 1. Assign a seeded Club Treasurer (officerRoleTitle = 'Treasurer') in AI Club
+--    and/or Science Club so FR-13 Budget Ledger workflows can be tested & demoed.
+-- 2. Optional second WebsiteAdmin ('EVENT_MODERATOR') or keep 1 active admin for
+--    testing FR-20 Minimum-1-Admin Invariant (document clearly in tests).
+-- 3. Sample Announcements (1 pinned + 1 regular) for AI Club & Science Club (FR-13).
+-- 4. Sample BudgetEntry rows (ALLOCATION + EXPENSE) for AI Club (FR-13).
+-- 5. Sample QuestionAnswer rows (1 unanswered, 1 answered, 1 resolved) (FR-14).
+-- 6. Sample EventProposal rows (1 PENDING hold on a venue) for Admin review demo (FR-16/17).
+-- 7. Sample ClubCharterRequest row (1 PENDING charter) for Admin activation demo (FR-18/19).
+-- =========================================================================
+

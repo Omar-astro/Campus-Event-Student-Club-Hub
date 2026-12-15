@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Zewail Pulse - Event Proposals &amp; Venue Conflict Checker</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#faf8ff] text-[#131b2e] antialiased min-h-screen flex flex-col">
+  <!-- =========================================================================
+  [P5-23] View: Event Proposal Form & Real-Time Venue Conflict Engine (FR-16)
+  Owner: Abdelrahman Rabee (202400911) | Branch: feature/p5-proposals-charters-nfr
+  =========================================================================
+  What needs to be built here (matching Zewail Pulse Tailwind design tokens & 360px responsive layout):
+  1. Shared Top Navigation Bar (same header structure + #globalHeaderControls as club-portal.html).
+  2. Club Context Banner (#proposalClubHeader):
+     - Shows active club name (from ?club_id= query param) and officer role badge.
+     - Back link to club-portal.html?id=<club_id>.
+  3. Event Proposal Submission Form (#eventProposalForm):
+     - Title (max 120 chars), Description, Category (Academic, Cultural, Social, Sports).
+     - Campus Venue dropdown (#proposalVenueSelect) populated from GET /api/venues showing seatingCapacity.
+     - Requested Date (#proposalDate), Start Time (#proposalStartTime), End Time (#proposalEndTime).
+     - Expected Attendance (#proposalExpectedAttendance) with client hint <= selected venue seatingCapacity.
+     - "Check Venue Availability" button (#checkConflictBtn) calling POST /api/proposals/check-conflict.
+     - Live Conflict Alert & Suggested Open Slots box (#venueConflictPanel):
+       - Displays green "Slot Available" or red "Venue Collision Warning" + clickable alternative timeslot pills.
+     - "Submit Proposal (Provisional Hold)" submit button (#submitProposalBtn).
+  4. Club Proposals History & Status Table (#clubProposalsList):
+     - Renders proposals from GET /api/clubs/<id>/proposals with status badges
+       (PENDING, APPROVED, REJECTED, WITHDRAWN), adminFeedback notes, and "Withdraw" button
+       for PENDING proposals (DELETE /api/clubs/<id>/proposals/<proposal_id>).
+  5. Shared Toast Notification (#toastNotification).
+  ========================================================================= -->
+  <script src="js/api-client.js"></script>
+  <script src="js/proposals.js"></script>
+</body>
+</html>

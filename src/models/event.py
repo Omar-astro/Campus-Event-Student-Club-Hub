@@ -323,3 +323,23 @@ class Event:
                 """,
                 (target, f"Reminder sent to {email}")
             )
+
+# =========================================================================
+# [P5-30] Phase 5 Event Model Extensions (FR-17 & FR-20)
+# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
+# What needs to be added here (per SDD Fig 4.2 & Fig 4.7):
+# 1. createFromProposal(conn, proposal):
+#    - Inserts a new APPROVED Event inside the caller's BEGIN IMMEDIATE transaction using
+#      proposal's club_id, venue_id, title, description, category, requestedDate, startTime,
+#      endTime, capacity=expectedAttendance; returns new eventID.
+# 2. createOfficial(venue_id, title, description, category, major_focus, event_date,
+#                   start_time, end_time, capacity, admin_user_id, ip_address=None):
+#    - Enforces Venue.checkCapacity() and Venue.isAvailable() inside write_transaction().
+#    - Inserts APPROVED Event with club_id = NULL (host renders as "University Administration").
+#    - Records AuditLog('OFFICIAL_EVENT_PUBLISHED', f'Event:{event_id}', ...).
+# 3. cancel(event_id, admin_user_id, reason=None, ip_address=None):
+#    - Inside write_transaction(), sets Event.approvalStatus = 'CANCELLED', logs
+#      AuditLog('EVENT_CANCELLED', ...), and returns (event_dict, recipient_emails) where
+#      recipient_emails is the deduplicated union of ALL active registered students AND
+#      bookmarkers so AdminController dispatches emergency cancellation emails (FR-08 & FR-17).
+# =========================================================================

@@ -106,3 +106,11 @@ def get_config(env_name: str | None = None) -> type[BaseConfig]:
     name = (env_name or os.getenv("FLASK_ENV", "development")).strip().lower()
     return CONFIG_MAP.get(name, DevelopmentConfig)
 
+# =========================================================================
+# [B1B-01] BONUS 1B Slot (Dedicated Branch: bonus/blueprints-app-factory)
+# Ensure get_config(config_name) strictly validates unknown config names
+# (raising ValueError) and supports isolated per-instance TestingConfig DBs
+# when create_app("testing") is invoked across concurrent/repeated test runs.
+# =========================================================================
+
+

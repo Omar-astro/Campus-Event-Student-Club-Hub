@@ -235,3 +235,20 @@ WHEN NEW.capacity > (SELECT seatingCapacity FROM Venue WHERE venueID = NEW.venue
 BEGIN
     SELECT RAISE(ABORT, 'Event capacity exceeds venue seating capacity');
 END;
+
+-- =========================================================================
+-- [P5-01] Phase 5 Schema Alignment & Performance Indexes (Omar Ashraf)
+-- What needs to be updated here:
+-- 1. BudgetEntry.entryType CHECK: align with SRS/SDD ('ALLOCATION', 'EXPENSE')
+--    (optionally allow 'INCOME' as alias if needed for backward compatibility).
+-- 2. ClubCharterRequest.status CHECK: add 'REVISION_REQUESTED' alongside
+--    ('PENDING', 'APPROVED', 'REJECTED') per FR-19 Scenario 19.3 & SDD Sec 4.4.3.
+-- 3. EventProposal.status: add CHECK(status IN ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN')).
+-- 4. Add Phase 5 performance indexes:
+--    - idx_proposal_venue_date_status ON EventProposal(venue_id, requestedDate, status)
+--    - idx_announcement_club_pin      ON Announcement(club_id, isPinned, publishDate)
+--    - idx_qa_club_visibility         ON QuestionAnswer(club_id, isHidden, isResolved)
+--    - idx_budget_club_date           ON BudgetEntry(club_id, entryDate)
+--    - idx_charter_status             ON ClubCharterRequest(status)
+-- =========================================================================
+

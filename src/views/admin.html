@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Zewail Pulse - Admin Governance Console</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#faf8ff] text-[#131b2e] antialiased min-h-screen flex flex-col">
+  <!-- =========================================================================
+  [P5-33] View: Website Administrator Governance Console (FR-17, FR-19, FR-20)
+  Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
+  =========================================================================
+  What needs to be built here (matching Zewail Pulse Tailwind design tokens & 360px responsive layout):
+  1. Shared Top Navigation Bar + Admin role guard (redirect non-ADMIN users to dashboard.html).
+  2. Governance KPI Header Strip:
+     - Pending Event Proposals count, Pending Club Charters count, Active Admins count, Recent Audit Actions.
+  3. Tab Navigation (#adminConsoleTabs) switching between 5 Governance Panels:
+     - Tab 1: Event Proposal Review Queue & Emergency Event Cancellation (FR-17)
+       - Pending proposal cards with venue capacity check, "Approve & Commit to Calendar" button,
+         "Reject with Mandatory Feedback" modal, plus Active Events table with "Cancel Event (Broadcast Alert)".
+     - Tab 2: Club Charter Review & One-Click Automated Activation (FR-19)
+       - Pending charter cards with constitution link, advisor details, "Approve & Provision Club" button
+         (creates Club CLOSED + promotes founder to President), "Request Revision" modal, "Reject" modal.
+     - Tab 3: Official University Event Publisher (FR-20)
+       - Form (#officialEventForm) creating institution-wide events (club_id=NULL -> "University Administration")
+         with venue selector, date/timeslot, capacity, and conflict warning banner.
+     - Tab 4: Public Q&A Forum Moderation (FR-20)
+       - Cross-club Q&A list with "Hide Post" button + mandatory moderation rationale modal (logs to AuditLog).
+     - Tab 5: Admin Accounts & Immutable Audit Log (FR-20)
+       - Active WebsiteAdmin roster with "Deactivate" action (demonstrating Minimum 1 Admin Invariant alert!)
+       - Filterable immutable AuditLog table (timestamp, actionType, targetEntity, details, ipAddress).
+  4. Shared Toast Notification (#toastNotification).
+  ========================================================================= -->
+  <script src="js/api-client.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

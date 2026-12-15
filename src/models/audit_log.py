@@ -76,3 +76,18 @@ class AuditLog:
             ipAddress=clean_ip,
             timestamp=timestamp,
         )
+
+# =========================================================================
+# [P5-31] Phase 5 AuditLog Extensions (FR-17, FR-19, FR-20)
+# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
+# What needs to be updated/added here:
+# 1. Expand SUPPORTED_ACTION_TYPES to include Phase 5 governance events:
+#    "PROPOSAL_APPROVED", "PROPOSAL_REJECTED", "EVENT_CANCELLED",
+#    "OFFICIAL_EVENT_PUBLISHED", "CHARTER_APPROVED", "CHARTER_REVISION_REQUESTED",
+#    "CHARTER_REJECTED", "POST_HIDDEN", "ADMIN_CREATED", "ADMIN_DEACTIVATED",
+#    "EVENT_REMINDER_SENT".
+# 2. Add AuditLog.listRecent(limit=100, action_type=None, target_entity=None) -> list[dict]:
+#    - Queries immutable AuditLog joined with User.email ordered by timestamp DESC, logID DESC
+#      for the Admin Governance Console Audit Log viewer (FR-20).
+# =========================================================================
+

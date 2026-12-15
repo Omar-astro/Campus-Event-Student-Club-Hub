@@ -1,0 +1,40 @@
+# =========================================================================
+# [P5-38] CI/CD Pipeline: GitHub Actions Workflow (Phase 5 + Bonus 3 Hook)
+# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
+# =========================================================================
+# What needs to be built here (per CSAI 203 Phase 5 Delivery Guide & Bonus 3):
+# 1. Switch trigger from `workflow_dispatch` to:
+#      on:
+#        push:
+#          branches: ["**"]
+#        pull_request:
+#          branches: ["main", "master"]
+# 2. Job 1 — `test` (Automated Unit & Integration Test Suite):
+#    - runs-on: ubuntu-latest
+#    - actions/checkout@v4 + actions/setup-python@v5 (Python 3.11)
+#    - pip install -r src/requirements.txt
+#    - Baseline Phase 5: python -m pytest -v
+#    - [B3-02] Bonus 3 Upgrade (on branch `bonus/integration-coverage`):
+#        python -m pytest -v --cov=src/controllers --cov=src/repositories \
+#          --cov-report=term-missing --cov-fail-under=80
+# 3. Job 2 — `docker-build` (needs: test):
+#    - Build Docker image: docker build -t zewail-pulse:ci .
+#    - Run container detached on port 5000: docker run -d --name zp-ci -p 5000:5000 zewail-pulse:ci
+#    - Wait & verify GET http://127.0.0.1:5000/api/health returns HTTP 200 {"status":"ok","database":"connected"}
+#    - Always stop & remove container (if: always()).
+# =========================================================================
+name: Zewail Pulse CI (Placeholder)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r src/requirements.txt
+      - run: python -m pytest -v

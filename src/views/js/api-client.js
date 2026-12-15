@@ -252,3 +252,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 window.apiRequest = apiRequest;
 window.showToast = showToast;
 
+/* =========================================================================
+ * [P5-27b] Phase 5 Role-Aware Navigation Links (Abdelrahman / Omar)
+ * What needs to be added here inside populateUserHeader(user):
+ * - If user.role === 'ADMIN': inject "Admin Console" link (admin.html) into top nav.
+ * - If user.role === 'STUDENT': inject "Found a Club" link (charter.html) into nav/dropdown.
+ * ========================================================================= */
+
+

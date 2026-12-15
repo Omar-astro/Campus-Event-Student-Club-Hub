@@ -40,3 +40,18 @@ def get_club_showcase(club_id:int):
         club["myMembership"] = None
 
     return jsonify({"club": club}), 200
+
+# =========================================================================
+# [P5-13] Phase 5 Club Branding & Recruitment Endpoints (FR-15)
+# Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
+# What needs to be added here:
+# 1. PUT /api/clubs/<int:club_id>/showcase  [@require_club_officer]
+#    - Body: {mission, vision, meetingSchedule, contactEmail}
+#    - Calls Club.updateShowcase(); returns 200 with updated club showcase.
+# 2. POST /api/clubs/<int:club_id>/banner   [@require_club_officer]
+#    - Multipart form-data file (`banner`); validates < 2MB JPG/PNG via Pillow (Club.validateBanner),
+#      saves to /uploads/banners/, calls Club.updateBanner(); returns 200 with bannerImage URL.
+# 3. PATCH /api/clubs/<int:club_id>/recruitment  [@require_club_officer]
+#    - Body: {recruitmentStatus: 'OPEN' | 'BY_APPLICATION' | 'CLOSED'}
+#    - Calls Club.setRecruitment(); returns 200 (public showcase immediately updates Join CTA).
+# =========================================================================

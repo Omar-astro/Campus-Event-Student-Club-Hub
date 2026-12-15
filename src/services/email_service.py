@@ -121,3 +121,16 @@ send_password_reset_email = EmailService.send_password_reset_email
 send_event_reminder_email = EmailService.send_event_reminder_email
 send_event_cancellation_email = EmailService.send_event_cancellation_email
 send_membership_decision_email = EmailService.send_membership_decision_email
+
+# =========================================================================
+# [P5-05b] Phase 5 Email Notification Helpers (Omar Ashraf)
+# What needs to be added here:
+# 1. send_proposal_decision_email(to_email, proposal_title, status, admin_feedback=None) [FR-17]
+# 2. send_charter_decision_email(to_email, club_name, status, feedback_notes=None)      [FR-19]
+# 3. send_announcement_email(to_email, club_name, title, content, is_pinned=False)       [FR-13]
+#
+# [B1D-02] BONUS 1D Slot (Dedicated Branch: bonus/design-patterns):
+# - Refactor EmailService.send_email() to delegate through NotificationAdapter
+#   (SMTPNotificationAdapter / MockNotificationAdapter) from src/patterns/notification_adapter.py.
+# =========================================================================
+

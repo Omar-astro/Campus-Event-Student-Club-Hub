@@ -127,3 +127,17 @@ class Club:
             return [dict(row) for row in rows]
         finally:
             conn.close()
+
+# =========================================================================
+# [P5-10] Phase 5 Club Model Extensions (FR-13 & FR-15)
+# Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
+# What needs to be added here (per SDD Section 4.2.2):
+# 1. getBudgetBalance(club_id):
+#    - Dynamically derive SUM(allocations) - SUM(expenses) via BudgetEntry (NEVER stored!).
+# 2. updateShowcase(club_id, mission=None, vision=None, meeting_schedule=None, contact_email=None):
+#    - Validate field lengths & non-empty mission; update Club inside write_transaction().
+# 3. setRecruitment(club_id, status):
+#    - Validate status in ('OPEN', 'BY_APPLICATION', 'CLOSED'); update Club.recruitmentStatus.
+# 4. validateBanner(file_storage) & updateBanner(club_id, banner_path):
+#    - Enforce < 2MB size ceiling & Pillow Image.verify() strictly for JPEG/PNG (matching FR-03 avatar safety).
+# =========================================================================

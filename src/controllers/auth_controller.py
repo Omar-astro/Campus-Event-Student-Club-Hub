@@ -282,3 +282,17 @@ def reset_password():
     )
 
     return jsonify({"message": "Password has been reset successfully."}), 200
+
+# =========================================================================
+# [P5-05a] Phase 5 RBAC Decorators (Omar Ashraf — feature/p5-admin-governance-devops)
+# What needs to be added here:
+# 1. require_admin(fn):
+#    - Return 401 if not session.get("userID").
+#    - Return 403 if session.get("role") != "ADMIN" or WebsiteAdmin.getByUserId() is None/inactive.
+#    - Used by all /api/admin/* routes (FR-17, FR-19, FR-20).
+# 2. require_club_treasurer(fn):
+#    - Return 401 if unauthenticated; verify student holds active Membership in club_id with
+#      LOWER(officerRoleTitle) == 'treasurer' (or 'president' if permitted) -> else 403.
+#    - Used by POST /api/clubs/<club_id>/budget (FR-13).
+# =========================================================================
+
