@@ -52,7 +52,6 @@
           <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="clubs.html">Club Directory</a>
         </nav>
       </div>
-      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu (hydrated by js/api-client.js) -->
       <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
     </div>
   </header>
@@ -79,13 +78,6 @@
         </div>
       </div>
 
-      <!-- [PH-35] Profile Identity Card, Avatar Uploader (< 2MB JPG/PNG) & Editable Form (FR-03)
-           What needs to be built here:
-           - Hydrate all read-only & editable fields from GET /api/students/me (no hardcoded Omar Ashraf data).
-           - Wire #avatarFileInput for JPG/PNG < 2MB preview + POST /api/students/me/avatar.
-           - Wire #bioTextarea (max 500 chars counter), #phoneInput, #majorSelect, #cohortInput -> PUT /api/students/me.
-           - Hydrate #profileQuickStats and #clubAffiliationsList from student memberships & registrations.
-      -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
         <aside class="lg:col-span-4 flex flex-col gap-space-lg">
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col items-center text-center relative overflow-hidden">
@@ -93,10 +85,10 @@
             <div class="relative mt-8 mb-space-md">
               <img alt="Student Avatar" class="w-28 h-28 rounded-full object-cover shadow-md ring-4 ring-surface-container-lowest bg-surface-container" id="profileAvatarImg" src=""/>
             </div>
-            <h2 class="font-headline-md text-headline-md text-primary font-bold" id="profileCardName"><!-- [PH-35] Student fullName --></h2>
-            <p class="font-body-sm text-on-surface-variant mt-0.5" id="profileCardSubtitle"><!-- [PH-35] Major & Cohort --></p>
+            <h2 class="font-headline-md text-headline-md text-primary font-bold" id="profileCardName"></h2>
+            <p class="font-body-sm text-on-surface-variant mt-0.5" id="profileCardSubtitle"></p>
             <div class="flex flex-wrap items-center justify-center gap-2 mt-space-sm">
-              <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label-sm font-semibold" id="profileCardIdBadge"><!-- [PH-35] studentID --></span>
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label-sm font-semibold" id="profileCardIdBadge"></span>
             </div>
             <div class="flex items-center gap-space-xs mt-space-md w-full pt-space-md">
               <input accept="image/png,image/jpeg" class="hidden" id="avatarFileInput" type="file"/>
@@ -105,7 +97,7 @@
               </button>
             </div>
             <span class="font-caption text-caption text-outline mt-1.5">Max size 2MB (JPG, PNG only).</span>
-            <div class="w-full mt-space-lg pt-space-lg grid grid-cols-2 gap-space-sm text-left" id="profileQuickStats"><!-- [PH-35] Active clubs & RSVPs count cards --></div>
+            <div class="w-full mt-space-lg pt-space-lg grid grid-cols-2 gap-space-sm text-left" id="profileQuickStats"></div>
           </div>
         </aside>
 
@@ -132,7 +124,6 @@
               <div class="flex flex-col gap-1.5">
                 <label class="font-label-sm font-semibold" for="majorSelect">Academic Major</label>
                 <select class="h-11 px-space-md bg-surface rounded-lg border border-outline-variant focus:ring-2 focus:ring-secondary" id="majorSelect">
-                  <!-- [PH-35] Major options -->
                   <option value="">Select Academic Major</option>
                   <option value="Computer Science & AI">Computer Science &amp; AI</option>
                   <option value="Communications & Information Engineering">Communications &amp; Information Engineering</option>
@@ -161,7 +152,7 @@
 
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md" id="club-affiliations">
             <h3 class="font-headline-md text-headline-md font-bold text-primary">Extracurricular Affiliations</h3>
-            <div class="flex flex-col gap-space-sm" id="clubAffiliationsList"><!-- [PH-35] Dynamic student club memberships list --></div>
+            <div class="flex flex-col gap-space-sm" id="clubAffiliationsList"></div>
           </div>
         </section>
       </div>
@@ -176,7 +167,6 @@
     </div>
   </div>
 
-  <!-- [PH-30] & [PH-36] Wire external JS modules here once implemented: -->
   <script src="js/api-client.js"></script>
   <script src="js/profile.js"></script>
 </body>

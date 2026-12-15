@@ -1,7 +1,6 @@
 PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
--- [PH-04] Seed Users, WebsiteAdmin & Students (including Club Officers)
 -- Seed passwords: Admin@1234 (admin), Student@1234 (students)
 
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
@@ -91,7 +90,6 @@ VALUES (
 );
 
 
--- Additional students referenced by PH-05 sample data
 INSERT OR IGNORE INTO User (email, passwordHash, role, isVerified)
 VALUES
 ('202401001@zewailcity.edu.eg', '$argon2id$v=19$m=65536,t=3,p=4$DyfS2zyGQkOzlkmgAeprng$ufzpG3noZh4mWWxfuzBLW6zksahZlJ9fgAXlN3Kggwk', 'STUDENT', 1),

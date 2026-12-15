@@ -1,8 +1,3 @@
-"""
-Zewail Pulse — SQLite Database Connection & Transaction Manager
-Reference: SDD Section 2.2, 4.1.3, 4.4.1 & SRS NFR-4 / NFR-5
-"""
-
 from contextlib import contextmanager
 import os
 import sqlite3
@@ -14,7 +9,7 @@ from src.config import BaseConfig
 
 
 class DatabaseError(Exception):
-    """Sanitized database exception that hides raw SQLite internals (NFR-4)."""
+    """Sanitized database exception that hides raw SQLite internals."""
 
 
 def _resolve_db_path(db_path: str | None = None) -> str:
@@ -56,8 +51,7 @@ def write_transaction(db_path: str | None = None) -> Iterator[sqlite3.Connection
     """
     Context manager for ACID write transactions using BEGIN IMMEDIATE.
 
-    Prevents concurrent write races (e.g., capacity checks in FR-07/FR-11),
-    commits on clean exit, rolls back on any exception, and closes safely.
+    Prevents concurrent write races, commits on clean exit, rolls back on any exception, and closes safely.
     """
     conn = get_db_connection(db_path)
     try:

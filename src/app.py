@@ -1,8 +1,3 @@
-"""
-Zewail Pulse — Flask Application Entrypoint (Monolith MVC)
-Reference: SDD Figure 3.1 (Monolithic System Architecture) & Section 3.2
-"""
-
 import os
 from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
@@ -97,7 +92,7 @@ def create_app(config_class=None) -> Flask:
 
     @app.route("/api/health", methods=["GET"])
     def health_check():
-        """Verify application and SQLite database connectivity (NFR-4)."""
+        """Verify application and SQLite database connectivity."""
         try:
             conn = get_db_connection()
             try:

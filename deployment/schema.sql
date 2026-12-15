@@ -1,21 +1,5 @@
 PRAGMA foreign_keys = ON;
 
--- [PH-01] Core Identity, Profile & Security Tables (User, Student, WebsiteAdmin, PasswordResetToken, AuditLog)
--- What needs to be built here:
--- - Enable SQLite foreign keys pragma (PRAGMA foreign_keys = ON;).
--- - Table User: userID (INTEGER PK AUTOINCREMENT), email (TEXT max 100 UNIQUE, @zewailcity.edu.eg check),
---   passwordHash (TEXT max 255), role (TEXT CHECK IN ('STUDENT', 'ADMIN')),
---   failedAttempts (INTEGER DEFAULT 0), lockedUntil (TEXT NULL), isVerified (INTEGER DEFAULT 1), createdAt (TEXT).
--- - Table Student: studentID (TEXT 9 chars PK, format 202XXXXXX), userID (INTEGER UNIQUE FK -> User.userID),
---   fullName (TEXT max 100), phoneNumber (TEXT max 15), major (TEXT max 50),
---   cohortYear (INTEGER CHECK 2020..2030), bio (TEXT max 500), profilePicture (TEXT max 255).
--- - Table WebsiteAdmin: adminID (INTEGER PK AUTOINCREMENT), userID (INTEGER UNIQUE FK -> User.userID),
---   adminStaffEmail (TEXT max 100 UNIQUE), departmentOffice (TEXT max 80),
---   permissionsLevel (TEXT CHECK IN ('SUPER_ADMIN', 'EVENT_MODERATOR')).
--- - Table PasswordResetToken: tokenID (INTEGER PK AUTOINCREMENT), user_id (INTEGER FK -> User.userID),
---   tokenHash (TEXT max 255 UNIQUE), expiresAt (TEXT), isUsed (INTEGER DEFAULT 0).
--- - Table AuditLog: logID (INTEGER PK AUTOINCREMENT), user_id (INTEGER FK -> User.userID),
---   actionType (TEXT max 50), targetEntity (TEXT max 50), details (TEXT), ipAddress (TEXT max 45), timestamp (TEXT).
 CREATE TABLE IF NOT EXISTS User (
     userID INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE CHECK (length(email) <= 100 AND email GLOB '?*@zewailcity.edu.eg'),
@@ -64,7 +48,6 @@ CREATE TABLE IF NOT EXISTS AuditLog (
     timestamp TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- [PH-02] Club, Membership & Community Tables
 CREATE TABLE IF NOT EXISTS Club (
     clubID INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE CHECK (length(name) <= 80),
@@ -97,7 +80,6 @@ CREATE TABLE IF NOT EXISTS Membership (
     FOREIGN KEY (club_id) REFERENCES Club(clubID) ON DELETE CASCADE
 );
 
--- FR-10: Enforce duplicate pending application guard at the database level
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_unique_pending
     ON Membership(student_id, club_id)
     WHERE status = 'PENDING';
@@ -105,7 +87,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_unique_pending
 CREATE INDEX IF NOT EXISTS idx_membership_club_status
     ON Membership(club_id, status);
 
--- Phase 5 Community & Governance Tables (schema-ready)
 CREATE TABLE IF NOT EXISTS BudgetEntry (
     entryID INTEGER PRIMARY KEY AUTOINCREMENT,
     club_id INTEGER NOT NULL,

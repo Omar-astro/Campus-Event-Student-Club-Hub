@@ -1,10 +1,3 @@
-# ============================================================================
-# Zewail Pulse — Clubs & Memberships Tests (FR-09..FR-12)
-# Reference: SRS FR-09..FR-12, NFR-5 & SDD Figure 4.5
-# ============================================================================
-
-# [PH-70] Test Cases for Club Directory, Applications, Concurrent Review & Handover
-
 from concurrent.futures import ThreadPoolExecutor
 from src.db import get_db_connection
 from src.models.membership import Membership, MembershipError

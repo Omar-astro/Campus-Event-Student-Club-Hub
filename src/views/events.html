@@ -50,7 +50,6 @@
           <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="clubs.html">Club Directory</a>
         </nav>
       </div>
-      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
       <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
     </div>
   </header>
@@ -69,15 +68,6 @@
         </div>
       </div>
 
-      <!-- [PH-53] Search & Multi-Tag Filter Bar + Dynamic Event Feed & Monthly Calendar Grid (FR-05, FR-06)
-           What needs to be built here:
-           - Wire #eventSearchInput, #majorFilterSelect, date range buttons (week/month/upcoming),
-             #categoryChips (All, Academic, Cultural, Social, Sports), and #openOnlyCheckbox to GET /api/events.
-           - Render event cards dynamically into #eventsGridList (with host name or "University Administration",
-             derived capacity meter, Open/Full badge, bookmark toggle, and link to event-details.html?id=...).
-           - Render "No matching events found" empty state + Clear Filters button when 0 events match (UC-05 Ext 2a).
-           - Render dynamic 35-cell monthly calendar grid into #monthlyCalendarView with clickable event chips.
-      -->
       <section class="bg-surface-container-lowest p-space-md rounded-2xl shadow-sm flex flex-col gap-space-md">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-space-md items-center">
           <div class="relative md:col-span-6 lg:col-span-7">
@@ -87,7 +77,6 @@
           <div class="md:col-span-3">
             <select class="w-full h-12 px-space-md bg-surface-container-low rounded-xl font-label-md text-on-surface" id="majorFilterSelect">
               <option value="">All Academic Majors</option>
-              <!-- [PH-53] Major filter options -->
             </select>
           </div>
           <div class="md:col-span-3 lg:col-span-2 flex items-center bg-surface-container-low p-1 rounded-xl" id="dateRangeFilterGroup">
@@ -116,18 +105,18 @@
         <div class="flex items-center justify-between">
           <h2 class="font-headline-lg text-primary font-bold">Campus Sessions <span class="font-caption text-on-surface-variant" id="eventsCountLabel"></span></h2>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg" id="eventsGridList"><!-- [PH-53] Dynamic Event Cards injected by js/events.js --></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg" id="eventsGridList"></div>
       </section>
 
       <section class="hidden bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm" id="monthlyCalendarView">
         <div class="flex items-center justify-between mb-space-md">
-          <h2 class="font-headline-lg font-bold text-primary" id="calendarMonthTitle"><!-- [PH-53] Active Month & Year --></h2>
+          <h2 class="font-headline-lg font-bold text-primary" id="calendarMonthTitle"></h2>
           <div class="flex items-center gap-2">
             <button class="p-2 rounded-lg bg-surface-container-low" id="prevMonthBtn" type="button"><span class="material-symbols-outlined">chevron_left</span></button>
             <button class="p-2 rounded-lg bg-surface-container-low" id="nextMonthBtn" type="button"><span class="material-symbols-outlined">chevron_right</span></button>
           </div>
         </div>
-        <div class="grid grid-cols-7 gap-2" id="calendarDaysGrid"><!-- [PH-53] Dynamic 35-day calendar cells & event chips --></div>
+        <div class="grid grid-cols-7 gap-2" id="calendarDaysGrid"></div>
       </section>
     </div>
   </main>
@@ -140,7 +129,6 @@
     </div>
   </div>
 
-  <!-- [PH-30] & [PH-55] Wire external JS modules here once implemented -->
   <script src="js/api-client.js"></script>
   <script src="js/events.js"></script>
 </body>

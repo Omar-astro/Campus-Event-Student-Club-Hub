@@ -79,7 +79,7 @@
           <div class="relative z-10 flex flex-wrap items-center justify-between gap-space-sm mb-space-xl">
             <div class="inline-flex items-center gap-space-xs bg-surface-container-lowest/10 backdrop-blur-md px-space-md py-space-xs rounded-full">
               <span class="inline-block w-2 h-2 rounded-full bg-secondary-fixed animate-ping"></span>
-              <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed" id="termBannerLabel"><!-- [PH-31] Active term label --></span>
+              <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed" id="termBannerLabel"></span>
             </div>
           </div>
 
@@ -99,17 +99,10 @@
               </p>
             </div>
 
-            <!-- [PH-31] Dynamic Live Pulse Preview Cards (replaces hardcoded Hackathon & Photonics demo cards)
-                 What needs to be built here:
-                 - Render 2 live summary cards fetched from GET /api/events and GET /api/clubs:
-                   1) Next upcoming featured event (title, venue, derived % capacity bar);
-                   2) Highlighted active student club (club name, category, active member count).
-            -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md pt-space-md" id="loginPulsePreviewGrid"></div>
           </div>
         </div>
 
-        <!-- RIGHT PANEL: Authentication (FR-02), Registration (FR-01) & Password Reset (FR-02) -->
         <div class="lg:col-span-5 flex flex-col justify-between bg-surface-container-lowest p-space-xl rounded-xl shadow-lg relative">
           <div>
             <div class="flex items-center gap-2 p-1 bg-surface-container-low rounded-full mb-space-lg">
@@ -117,13 +110,6 @@
               <button class="flex-1 py-2 rounded-full text-on-surface-variant font-label-sm font-semibold" id="tabRegisterBtn" type="button">Register (FR-01)</button>
             </div>
 
-            <!-- [PH-32] Sign-In Form, Domain Check, Lockout Counter & Password Reset Flow (FR-02)
-                 What needs to be built here:
-                 - Wire #loginForm to POST /api/auth/login (via js/auth.js).
-                 - Display #lockoutBanner with live 15-minute countdown when server returns 423 Locked.
-                 - Update #attemptsCounter from server failure count (5 attempts limit).
-                 - Toggle Forgot/Reset Password panel calling POST /api/auth/request-reset and POST /api/auth/reset-password.
-            -->
             <div id="signInPanel">
               <h2 class="font-headline-xl text-headline-xl text-primary font-bold">Sign In to Zewail Pulse</h2>
               <p class="font-body-md text-body-md text-on-surface-variant mt-1">
@@ -173,21 +159,12 @@
               </form>
             </div>
 
-            <!-- [PH-33] Student Registration Panel (FR-01: Instant Account Activation)
-                 What needs to be built here:
-                 - Toggle visible when #tabRegisterBtn is clicked.
-                 - Inputs: 9-digit Student ID (pattern 202XXXXXX), Full Legal Name, Institutional Email
-                   (@zewailcity.edu.eg), Password & Confirm Password with live complexity checklist
-                   (8+ chars, 1 uppercase, 1 digit, 1 symbol).
-                 - Submit calls POST /api/auth/register -> instant activation (isVerified=True) -> dashboard.html.
-            -->
             <div class="hidden" id="registerPanel">
               <h2 class="font-headline-xl text-headline-xl text-primary font-bold">Create Student Account</h2>
               <p class="font-body-md text-body-md text-on-surface-variant mt-1">
                 Instant activation for enrolled @zewailcity.edu.eg students.
               </p>
               <form class="mt-space-lg space-y-space-md" id="registerForm">
-                <!-- [PH-33] Registration inputs container (Student ID, Full Name, Email, Password, Complexity Checklist) -->
                 <div class="flex flex-col gap-space-xs">
                   <label class="font-label-md text-label-md text-on-surface font-semibold" for="regStudentId">University Student ID <span class="text-error">*</span></label>
                   <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regStudentId" maxlength="9" name="studentID" pattern="^202\d{6}$" placeholder="202400725" required="" type="text"/>
@@ -286,7 +263,6 @@
     </div>
   </footer>
 
-  <!-- [PH-30] & [PH-34] Wire external JS modules here once implemented: -->
   <script src="js/api-client.js"></script>
   <script src="js/auth.js"></script>
 </body>

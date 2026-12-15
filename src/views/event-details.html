@@ -50,7 +50,6 @@
           <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="clubs.html">Club Directory</a>
         </nav>
       </div>
-      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
       <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
     </div>
   </header>
@@ -66,25 +65,14 @@
         </a>
       </div>
 
-      <!-- [PH-54] Event Showcase Banner, Derived Capacity Meter, Registration/Bookmark Actions, Fast Pass Modal & Officer Roster (FR-06, FR-07, FR-08)
-           What needs to be built here:
-           - Hydrate hero banner (#eventTitle, #eventDescription, #eventCategoryBadge, #eventScheduleText,
-             #eventVenueText, #eventHostLink -> "University Administration" when club_id is NULL) from GET /api/events/:id.
-           - Hydrate derived capacity meter (#detailCapacityCount, #detailCapacityBar, Open/Full status badge).
-           - Wire #eventDetailRegisterBtn (Register / Withdraw / disabled when Full), #eventDetailBookmarkBtn (FR-08),
-             and #fastPassModal showing unique Digital Ticket ticketCode.
-           - Show #officerRosterPanel ONLY when current student is an active officer of host club (FR-07):
-             render attendee rows with Present / Absent check-in toggles wired to PATCH /api/events/:id/roster/:regId.
-           - Note: Event Q&A threads (FR-14) are deferred to Phase 5.
-      -->
       <section class="p-space-xl bg-primary-container text-on-primary rounded-2xl relative overflow-hidden shadow-xl">
         <div class="relative z-10 flex flex-col gap-space-md">
           <div class="flex flex-wrap items-center justify-between gap-space-sm">
-            <div class="flex flex-wrap items-center gap-2" id="eventDetailBadges"><!-- [PH-54] Category, Major & Term badges --></div>
-            <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="eventCapacityStatusBadge"><!-- [PH-54] Open / Full badge --></span>
+            <div class="flex flex-wrap items-center gap-2" id="eventDetailBadges"></div>
+            <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="eventCapacityStatusBadge"></span>
           </div>
-          <h1 class="font-headline-xl text-3xl md:text-4xl font-bold text-on-primary" id="eventTitle"><!-- [PH-54] Event title --></h1>
-          <p class="font-body-lg text-primary-fixed-dim max-w-4xl" id="eventDescription"><!-- [PH-54] Event description --></p>
+          <h1 class="font-headline-xl text-3xl md:text-4xl font-bold text-on-primary" id="eventTitle"></h1>
+          <p class="font-body-lg text-primary-fixed-dim max-w-4xl" id="eventDescription"></p>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-space-sm">
             <div class="p-space-sm bg-primary/60 rounded-xl"><span class="font-caption text-primary-fixed-dim uppercase block">Date &amp; Time</span><span class="font-label-sm font-semibold" id="eventScheduleText"></span></div>
@@ -120,16 +108,15 @@
         <section class="lg:col-span-8 flex flex-col gap-space-lg">
           <div class="p-space-lg bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container" id="eventOverviewPanel">
             <h2 class="font-headline-md font-bold text-primary mb-2">Event Logistics &amp; Overview (FR-06)</h2>
-            <div id="eventFullDetailsSlot"><!-- [PH-54] Full agenda / venue capacity constraints --></div>
+            <div id="eventFullDetailsSlot"></div>
           </div>
-          <!-- Phase 5 Placeholder Note: Public Event Q&A (FR-14) scheduled for Phase 5 -->
         </section>
 
         <aside class="lg:col-span-4 flex flex-col gap-space-lg">
           <div class="hidden p-space-lg bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container flex-col gap-space-sm" id="officerRosterPanel">
             <h3 class="font-headline-md font-bold text-primary">Internal Event Roster (FR-07)</h3>
             <p class="font-caption text-on-surface-variant">Officer check-in: toggle attendee status between Absent and Present.</p>
-            <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="officerRosterList"><!-- [PH-54] Dynamic attendee check-in rows --></div>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="officerRosterList"></div>
           </div>
         </aside>
       </div>
@@ -141,7 +128,7 @@
       <button class="absolute top-4 right-4 text-on-surface-variant p-1 rounded-full bg-surface-container" id="closeFastPassModal" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button>
       <h3 class="font-headline-md font-bold text-primary">Fast Pass Ticket</h3>
       <p class="font-caption text-on-surface-variant mb-space-md" id="fastPassVenueSubtitle"></p>
-      <div class="p-4 bg-white rounded-xl border border-outline-variant mb-space-md w-full" id="fastPassCodeBox"><!-- [PH-54] Dynamic ticketCode & QR --></div>
+      <div class="p-4 bg-white rounded-xl border border-outline-variant mb-space-md w-full" id="fastPassCodeBox"></div>
       <button class="w-full py-2.5 rounded-full bg-primary text-on-primary font-label-md font-semibold" id="doneFastPassBtn" type="button">Done</button>
     </div>
   </div>
@@ -151,7 +138,6 @@
     <div class="flex flex-col"><span class="font-title-sm font-semibold" id="toastTitle"></span><span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span></div>
   </div>
 
-  <!-- [PH-30] & [PH-55] Wire external JS modules here once implemented -->
   <script src="js/api-client.js"></script>
   <script src="js/events.js"></script>
 </body>

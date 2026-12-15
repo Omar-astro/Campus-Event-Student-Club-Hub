@@ -38,7 +38,6 @@ def apply_for_club(club_id):
 
 
 
-# [PH-64] Officer Queue & Atomic Decision Review (FR-11, NFR-5)
 @membership_bp.route("/api/clubs/<int:club_id>/applications", methods=["GET"])
 @require_club_officer
 def get_club_applications(club_id):

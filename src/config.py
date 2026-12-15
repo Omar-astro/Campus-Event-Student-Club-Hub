@@ -1,8 +1,3 @@
-"""
-Zewail Pulse — Application Configuration
-Reference: SDD Section 2.2, 3.3 & SRS Section 2.6 / 3.4 (NFR-2)
-"""
-
 import os
 import tempfile
 from dotenv import load_dotenv

@@ -1,10 +1,3 @@
-// ============================================================================
-// Zewail Pulse — Clubs Directory, Showcase & Member Portal Script (FR-09..FR-12)
-// Target Pages: src/views/clubs.html, src/views/club-showcase.html & src/views/club-portal.html
-// ============================================================================
-
-// [PH-69] Club Directory Filtering, Join Drawer, Officer Review Queue & Handover Logic
-
 (function () {
   function escapeHtml(value) {
     return String(value ?? '')
@@ -35,9 +28,6 @@
     return status || 'Unknown';
   }
 
-  // --------------------------------------------------------------------------
-  // 1. clubs.html — Club Directory & Category Filtering (FR-09)
-  // --------------------------------------------------------------------------
   function initDirectoryPage() {
     const grid = document.getElementById('clubsGrid');
     const searchInput = document.getElementById('clubSearchInput');
@@ -157,9 +147,6 @@
     loadClubs();
   }
 
-  // --------------------------------------------------------------------------
-  // 2. club-showcase.html — Public Showcase & Join Application Drawer (FR-09, FR-10)
-  // --------------------------------------------------------------------------
   function initShowcasePage() {
     const clubNameEl = document.getElementById('showcaseClubName');
     if (!clubNameEl) return;
@@ -292,9 +279,6 @@
     loadShowcase();
   }
 
-  // --------------------------------------------------------------------------
-  // 3. club-portal.html — Member Portal, Officer Queue & Handover (FR-11, FR-12)
-  // --------------------------------------------------------------------------
   function initPortalPage() {
     const titleEl = document.getElementById('portalClubTitle');
     if (!titleEl) return;
