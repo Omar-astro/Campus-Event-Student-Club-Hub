@@ -206,11 +206,12 @@
         }
 
         try {
-          await window.apiRequest("/api/auth/login", {
+          const res = await window.apiRequest("/api/auth/login", {
             method: "POST",
             body: JSON.stringify({ email, password }),
           });
-          window.location.href = "dashboard.html";
+          const role = String(res.role || (res.user && res.user.role) || "").toUpperCase();
+          window.location.href = role === "ADMIN" ? "admin.html" : "dashboard.html";
         } catch (err) {
           if (err.status === 423) {
             startLockoutCountdown(err.data?.retryAfterSeconds || 900);

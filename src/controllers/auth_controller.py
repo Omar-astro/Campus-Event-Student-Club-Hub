@@ -281,31 +281,10 @@ def require_admin(fn):
         if session.get("role") != "ADMIN":
             return jsonify({"error": "Administrator access required."}), 403
 
-        is_active_admin = False
-        try:
-            from src.models.website_admin import WebsiteAdmin
+        from src.models.website_admin import WebsiteAdmin
 
-            admin = WebsiteAdmin.getByUserId(user_id)
-            is_active_admin = admin is not None and bool(admin.get("isVerified", 1))
-        except (ImportError, AttributeError):
-            # Fallback against DB directly until [P5-29] WebsiteAdmin model exists
-            from src.db import get_db_connection
-
-            conn = get_db_connection()
-            try:
-                row = conn.execute(
-                    """
-                    SELECT wa.adminID
-                    FROM WebsiteAdmin wa
-                    JOIN User u ON u.userID = wa.userID
-                    WHERE wa.userID = ? AND u.role = 'ADMIN' AND u.isVerified = 1
-                    LIMIT 1
-                    """,
-                    (user_id,),
-                ).fetchone()
-                is_active_admin = row is not None
-            finally:
-                conn.close()
+        admin = WebsiteAdmin.getByUserId(user_id)
+        is_active_admin = admin is not None and bool(admin.get("isVerified", 1))
 
         if not is_active_admin:
             return jsonify({"error": "Administrator privileges required."}), 403

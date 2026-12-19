@@ -244,9 +244,33 @@ def test_model_withdraw_rejects_unknown_and_already_withdrawn(api):
             EventProposal.withdraw(p["proposalID"], 1)
 
 
-@pytest.mark.skip(reason="Needs Event.createFromProposal (P5-30) and PROPOSAL_* audit types (P5-31)")
-def test_admin_approve_and_reject_proposal_models():
-    pass
+def test_admin_approve_and_reject_proposal_models(api):
+    with api.application.app_context():
+        p_ok = EventProposal.submit(
+            1, 2, "Approved Model Test", "desc", "Academic", FREE_DATE, "10:00", "11:00", 20
+        )
+        res = EventProposal.approve(p_ok["proposalID"], admin_id=1, admin_user_id=1)
+        assert res["proposal"]["status"] == "APPROVED"
+        assert res["event"] is not None
+        assert res["proposal"]["event_id"] == res["event"]["eventID"]
+        with pytest.raises(ConflictError):
+            EventProposal.approve(p_ok["proposalID"], admin_id=1, admin_user_id=1)
+
+        p_rej = EventProposal.submit(
+            1, 2, "Rejected Model Test", "desc", "Academic", FREE_DATE, "12:00", "13:00", 15
+        )
+        with pytest.raises(ValueError):
+            EventProposal.reject(p_rej["proposalID"], admin_id=1, admin_user_id=1, feedback="   ")
+        rejected = EventProposal.reject(
+            p_rej["proposalID"], admin_id=1, admin_user_id=1, feedback="Missing logistics plan."
+        )
+        assert rejected["status"] == "REJECTED"
+        assert rejected["adminFeedback"] == "Missing logistics plan."
+        # Releasing the venue hold allows a new proposal for the same slot
+        rebook = EventProposal.submit(
+            1, 2, "Rebooked Slot Test", "desc", "Academic", FREE_DATE, "12:00", "13:00", 15
+        )
+        assert rebook["status"] == "PENDING"
 
 def test_student_submits_valid_charter_packet_pending(api):
     _login(api, PLAIN_STUDENT)

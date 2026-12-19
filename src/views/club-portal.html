@@ -63,18 +63,19 @@
           <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="portalMemberRoleBadge"></span>
           <h1 class="font-headline-xl font-bold text-primary mt-2" id="portalClubTitle"></h1>
           <p class="font-caption text-on-surface-variant" id="portalActiveMembersCount"></p>
+          <p class="font-caption text-secondary mt-0.5" id="portalMeetingSchedule"></p>
         </div>
         <div class="flex flex-wrap items-center gap-space-sm">
-          <a class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-semibold" href="proposals.html" id="openProposalsLink">Event Proposals (FR-16)</a>
-          <button class="hidden px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-semibold" id="openHandoverModalBtn" type="button">Transfer Leadership (FR-12)</button>
-          <button class="px-4 py-2 rounded-full bg-error-container text-on-error-container font-label-sm font-semibold" id="openLeaveModalBtn" type="button">Leave Club (FR-12)</button>
+          <a class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-semibold" href="proposals.html" id="openProposalsLink">Event Proposals</a>
+          <button class="hidden px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-semibold" id="openHandoverModalBtn" type="button">Transfer Leadership</button>
+          <button class="px-4 py-2 rounded-full bg-error-container text-on-error-container font-label-sm font-semibold" id="openLeaveModalBtn" type="button">Leave Club</button>
         </div>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         <section class="lg:col-span-7 flex flex-col gap-space-lg">
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="officerQueueSection">
-            <h2 class="font-headline-lg font-bold text-primary">Officer Membership Review Queue (FR-11)</h2>
+            <h2 class="font-headline-lg font-bold text-primary">Officer Membership Review Queue</h2>
             <div class="flex flex-col gap-space-md" id="pendingApplicationsList"></div>
           </div>
 
@@ -91,7 +92,7 @@
 
           <!-- [P5-15] Club Announcements (FR-13: visible to enrolled members; composer for officers) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubAnnouncementsSection">
-            <h2 class="font-headline-lg font-bold text-primary">Club Announcements (FR-13)</h2>
+            <h2 class="font-headline-lg font-bold text-primary">Club Announcements</h2>
             <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="announcementForm">
               <input class="w-full h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="announcementTitle" type="text" maxlength="120" placeholder="Announcement title" required=""/>
               <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="announcementContent" rows="3" placeholder="Write announcement details..." required=""></textarea>
@@ -109,7 +110,7 @@
           <!-- [P5-15] Club Q&A Forum (FR-14: enrolled members only; officers can reply & resolve) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubQaSection">
             <div class="flex flex-wrap items-center justify-between gap-space-sm">
-              <h2 class="font-headline-lg font-bold text-primary">Club Q&amp;A (FR-14)</h2>
+              <h2 class="font-headline-lg font-bold text-primary">Club Q&amp;A</h2>
               <div class="flex items-center gap-2" id="qaFilterTabs">
                 <button class="qa-tab px-3 py-1 rounded-full text-xs font-semibold bg-primary text-on-primary" data-resolved="false" type="button">Active</button>
                 <button class="qa-tab px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant" data-resolved="true" type="button">Resolved</button>
@@ -129,13 +130,13 @@
 
         <aside class="lg:col-span-5 flex flex-col gap-space-lg">
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-            <h3 class="font-headline-md font-bold text-primary">Executive &amp; Member Roster (FR-12)</h3>
+            <h3 class="font-headline-md font-bold text-primary">Executive &amp; Member Roster</h3>
             <div class="flex flex-col gap-space-sm" id="portalRosterList"></div>
           </div>
 
           <!-- [P5-15] Branding & Recruitment Settings (FR-15 — under Roster on right side) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubSettingsSection">
-            <h3 class="font-headline-md font-bold text-primary">Branding &amp; Recruitment Settings (FR-15)</h3>
+            <h3 class="font-headline-md font-bold text-primary">Branding &amp; Recruitment Settings</h3>
 
             <form class="flex flex-col gap-space-sm" id="clubContactSettingsForm">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
@@ -163,7 +164,7 @@
 
           <!-- [P5-15] Club Budget Ledger (FR-15 — under Branding on right side) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubBudgetSection">
-            <h3 class="font-headline-md font-bold text-primary">Club Budget (FR-15)</h3>
+            <h3 class="font-headline-md font-bold text-primary">Club Budget</h3>
             <div class="grid grid-cols-3 gap-space-sm text-center">
               <div class="p-space-sm bg-surface-container-low rounded-lg">
                 <span class="block text-xs text-on-surface-variant">Total Budget</span>
@@ -218,7 +219,7 @@
   <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="leaveClubModal">
     <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
       <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
-        <h3 class="font-headline-md text-primary font-bold">Voluntary Departure (FR-12)</h3>
+        <h3 class="font-headline-md text-primary font-bold">Voluntary Departure</h3>
         <button id="closeModalCross" type="button"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="p-space-lg">
@@ -234,7 +235,7 @@
   <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="handoverModal">
     <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
       <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
-        <h3 class="font-headline-md text-primary font-bold">Executive Leadership Handover (FR-12)</h3>
+        <h3 class="font-headline-md text-primary font-bold">Executive Leadership Handover</h3>
         <button id="closeHandoverModalBtn" type="button"><span class="material-symbols-outlined">close</span></button>
       </div>
       <form class="p-space-lg flex flex-col gap-space-md" id="handoverForm">

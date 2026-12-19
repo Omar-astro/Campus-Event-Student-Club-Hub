@@ -344,7 +344,21 @@
     try {
       await loadDashboard();
     } catch (err) {
-      if (err.status === 401 || err.status === 403) {
+      if (err.status === 403) {
+        try {
+          const me = await window.apiRequest("/api/auth/me");
+          const role = String(me.role || (me.user && me.user.role) || "").toUpperCase();
+          if (role === "ADMIN") {
+            window.location.replace("admin.html");
+            return;
+          }
+        } catch {
+          // fall through to login redirect
+        }
+        window.location.replace("login.html");
+        return;
+      }
+      if (err.status === 401) {
         window.location.replace("login.html");
         return;
       }

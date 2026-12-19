@@ -64,10 +64,10 @@ function setupShowcaseBanner() {
 let currentQaResolved = false;
 
 function updateHeaderScheduleText(club) {
-  const el = document.getElementById("portalActiveMembersCount");
+  const el = document.getElementById("portalMeetingSchedule");
   if (!el || !club) return;
   el.textContent = club.meetingSchedule
-    ? `${club.name}   ${club.meetingSchedule}`
+    ? `Meetings: ${club.meetingSchedule}`
     : "";
 }
 

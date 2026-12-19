@@ -136,6 +136,13 @@ function injectRoleNavLinks(user) {
 
   if (role === 'ADMIN') {
     addNavLink('navAdminConsoleLink', 'admin.html', 'Admin Console', 'admin_panel_settings');
+    const notifWrapper = document.getElementById('notifBellBtn')?.closest('.relative');
+    if (notifWrapper) notifWrapper.classList.add('hidden');
+    if (dropdown) {
+      dropdown.querySelectorAll('a[href="profile.html"], a[href="dashboard.html"]').forEach((el) => {
+        el.classList.add('hidden');
+      });
+    }
   } else if (role === 'STUDENT') {
     addNavLink('navFoundClubLink', 'charter.html', 'Found a Club', 'workspace_premium');
   }
@@ -272,23 +279,55 @@ function renderGlobalHeaderControls() {
   `;
 }
 
+function renderGuestHeaderControls() {
+  const container = document.getElementById('globalHeaderControls');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="relative hidden md:block w-64">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+      <input id="headerSearchInput" type="text" placeholder="Search events..." class="w-full h-10 pl-10 pr-4 rounded-full bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" />
+    </div>
+    <a href="login.html" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label-sm font-semibold hover:opacity-90 transition-opacity">
+      Sign In
+    </a>
+  `;
+  wireHeaderControls();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const page = window.location.pathname.split('/').pop() || 'index.html';
-  const isPublicPage = page === 'login.html' || page === 'index.html';
+  const authOnlyPublicPages = new Set(['login.html', 'index.html']);
+  const browsablePublicPages = new Set([
+    'events.html',
+    'event-details.html',
+    'clubs.html',
+    'club-showcase.html',
+  ]);
+
+  if (authOnlyPublicPages.has(page)) {
+    renderGlobalHeaderControls();
+    wireHeaderControls();
+    return;
+  }
 
   renderGlobalHeaderControls();
   wireHeaderControls();
-
-  if (isPublicPage) return;
 
   try {
     const me = await apiRequest('/api/auth/me');
     const user = me.user || me;
     window.currentUser = user;
     populateUserHeader(user);
-    await hydrateNotifications();
+    if (String(user.role || '').toUpperCase() === 'STUDENT') {
+      await hydrateNotifications();
+    }
   } catch (err) {
     if (err.status === 401) {
+      if (browsablePublicPages.has(page)) {
+        renderGuestHeaderControls();
+        return;
+      }
       window.location.href = 'login.html';
     }
   }

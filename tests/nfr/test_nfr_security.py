@@ -67,12 +67,7 @@ def test_nfr2_rbac_isolation(client):
     ).status_code == 403
 
     # 3. Student accessing Admin endpoints -> 403
-    # NOTE FOR TEAMMATES (Omar - [P5-32] AdminController):
-    # /api/admin/* routes are not implemented yet (currently return 404).
-    # Once admin_controller.py is merged, this assert verifies 403 Forbidden.
-    admin_res = client.get("/api/admin/proposals")
-    if admin_res.status_code != 404:
-        assert admin_res.status_code == 403
+    assert client.get("/api/admin/proposals").status_code == 403
 
 
 def test_nfr2_sql_injection_defense(client):
@@ -80,10 +75,7 @@ def test_nfr2_sql_injection_defense(client):
     assert login_as(client, sqli, sqli).status_code in (400, 401)
     assert client.get(f"/api/clubs?q={sqli}").status_code == 200
     assert client.get(f"/api/events?q={sqli}").status_code == 200
-
-    charter_res = client.get(f"/api/charters/check-name?name={sqli}")
-    if charter_res.status_code != 404:
-        assert charter_res.status_code == 200
+    assert client.get(f"/api/charters/check-name?name={sqli}").status_code == 200
 
 
 def test_nfr2_file_upload_sanitization(client):
