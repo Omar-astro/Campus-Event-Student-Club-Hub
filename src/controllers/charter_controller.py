@@ -1,25 +1,77 @@
-"""
-=========================================================================
-[P5-22] Controller: CharterController (FR-18 — Club Charter Applications)
-Owner: Abdelrahman Rabee (202400911) | Branch: feature/p5-proposals-charters-nfr
-=========================================================================
-What needs to be built here (per SRS FR-18, UC-18 & SDD Table 4.1 / Fig 4.2):
-- Blueprint: charter_bp = Blueprint("charters", __name__, url_prefix="/api/charters")
-- Endpoints to implement:
-  1. GET /api/charters/check-name?name=<proposedName>
-     - Live uniqueness check calling ClubCharterRequest.checkNameAvailable(name).
-     - Returns 200 OK: {name, available: bool}.
-  2. POST /api/charters  [@require_student]
-     - Body: {proposedClubName, category, mission, constitutionDocUrl, advisorName, advisorEmail}
-     - Calls ClubCharterRequest.submit(student_id, ...).
-     - Duplicate club name against active clubs or pending charters -> 409 Conflict.
-     - Invalid category / advisorEmail / constitution URL -> 400 Bad Request.
-     - Success -> 201 Created with status='PENDING'.
-  3. GET /api/charters/mine  [@require_student]
-     - Calls ClubCharterRequest.getByFounder(student_id); returns founder's charter packets,
-       statuses (PENDING, APPROVED, REVISION_REQUESTED, REJECTED), and admin feedbackNotes.
-  4. PUT /api/charters/<int:charter_id>  [@require_student]
-     - Allows founder to resubmit a charter currently in status='REVISION_REQUESTED'
-       via ClubCharterRequest.resubmit(); resets status to 'PENDING'.
-=========================================================================
-"""
+from flask import Blueprint, jsonify, request, session
+from src.controllers.auth_controller import require_student
+from src.models.club_charter_request import CharterError, ClubCharterRequest
+
+charter_bp = Blueprint("charters", __name__, url_prefix="/api/charters")
+
+
+@charter_bp.get("/check-name")
+def check_club_name():
+    """Live uniqueness check against active clubs and pending/revision charters (FR-18)."""
+    proposed_name = (request.args.get("name") or "").strip()
+    if not proposed_name:
+        return jsonify({"name": "", "available": False, "error": "name query parameter is required."}), 400
+
+    exclude_id = request.args.get("exclude_charter_id")
+    exclude_int = None
+    if exclude_id:
+        try:
+            exclude_int = int(exclude_id)
+        except ValueError:
+            return jsonify({"error": "exclude_charter_id must be an integer."}), 400
+
+    available = ClubCharterRequest.checkNameAvailable(proposed_name, exclude_charter_id=exclude_int)
+    return jsonify({"name": proposed_name, "available": available}), 200
+
+
+@charter_bp.post("")
+@require_student
+def submit_charter():
+    """Submit a new club charter application packet (FR-18)."""
+    data = request.get_json(silent=True) or {}
+    founder_id = session.get("studentID")
+
+    try:
+        charter = ClubCharterRequest.submit(
+            founder_id=founder_id,
+            proposed_name=data.get("proposedClubName"),
+            category=data.get("category"),
+            mission=data.get("mission"),
+            constitution_doc_url=data.get("constitutionDocUrl"),
+            advisor_name=data.get("advisorName"),
+            advisor_email=data.get("advisorEmail"),
+        )
+    except CharterError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
+
+    return jsonify({
+        "message": "Club charter application submitted for administrative review.",
+        "charter": charter,
+    }), 201
+
+
+@charter_bp.get("/mine")
+@require_student
+def list_my_charters():
+    """List charter applications submitted by the authenticated student (FR-18)."""
+    founder_id = session.get("studentID")
+    charters = ClubCharterRequest.getByFounder(founder_id)
+    return jsonify({"charters": charters}), 200
+
+
+@charter_bp.put("/<int:charter_id>")
+@require_student
+def resubmit_charter(charter_id):
+    """Allow founder to edit and resubmit a REVISION_REQUESTED charter packet (FR-18)."""
+    founder_id = session.get("studentID")
+    data = request.get_json(silent=True) or {}
+
+    try:
+        charter = ClubCharterRequest.resubmit(charter_id, founder_id, data)
+    except CharterError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
+
+    return jsonify({
+        "message": "Charter application updated and resubmitted for review.",
+        "charter": charter,
+    }), 200
