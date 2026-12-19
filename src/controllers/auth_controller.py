@@ -21,12 +21,19 @@ def _apply_ip_backoff(ip_address):
     ip_key = ip_address or "unknown"
     now = time.monotonic()
     recent = [ts for ts in _IP_ATTEMPTS.get(ip_key, []) if now - ts < _IP_WINDOW_SECONDS]
-    recent.append(now)
     _IP_ATTEMPTS[ip_key] = recent
 
     excess = len(recent) - _IP_BURST_THRESHOLD
     if excess > 0 and not current_app.config.get("TESTING"):
         time.sleep(min(0.5 * excess, 3.0))
+
+
+def _record_ip_failure(ip_address):
+    ip_key = ip_address or "unknown"
+    now = time.monotonic()
+    recent = [ts for ts in _IP_ATTEMPTS.get(ip_key, []) if now - ts < _IP_WINDOW_SECONDS]
+    recent.append(now)
+    _IP_ATTEMPTS[ip_key] = recent
 
 
 def _set_authenticated_session(user, student=None):
@@ -129,6 +136,7 @@ def login():
 
     user = User.findByEmail(email)
     if user is None:
+        _record_ip_failure(request.remote_addr)
         return jsonify({"error": "Invalid email or password."}), 401
 
     locked, remaining_seconds = user.isLocked()
@@ -140,6 +148,7 @@ def login():
         }), 423
 
     if not user.verifyPassword(password):
+        _record_ip_failure(request.remote_addr)
         user.registerFailure(request.remote_addr)
         return jsonify({"error": "Invalid email or password."}), 401
 

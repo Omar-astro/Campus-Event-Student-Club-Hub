@@ -122,5 +122,5 @@ python -m pytest tests/test_admin_governance.py -v
 - [Software Requirements Specification (SRS)](./docs/CSAI203_SRS_Team17_202400725.pdf)
 - [Software Design Document (SDD)](./docs/CSAI203_Design_Document_Team17.pdf)
 - [Phase 4 Progress Report](./docs/CSAI203_Phase4_202400725.pdf)
-- [Phase 5 Final Report Template](./docs/Phase5_FinalReport_Template.md) *(export final PDF as `docs/CSAI203_FinalReport_Team17_202400725.pdf` before Moodle submission)*
+- [Phase 5 Final Project Report](./docs/CSAI203_FinalReport_Team17_202400725.pdf)
 - [Detailed Deployment & Setup Runbook](./deployment/setup_instructions.md)
