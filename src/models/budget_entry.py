@@ -1,14 +1,16 @@
-# BudgetEntry Domain Model (FR-13)
+# BudgetEntry Domain Model (FR-13 / FR-15)
 # Placeholder: P5-08
 
 from datetime import date
 from src.db import get_db_connection, write_transaction
 
+STARTING_CLUB_BUDGET = 5000.0
+
 
 class BudgetEntry:
     # Validate budget entry fields
     @staticmethod
-    def validate(entry_type, amount, description, entry_date):
+    def validate(entry_type, amount, description, entry_date=None):
         clean_type = (entry_type or "").strip().upper()
         if clean_type == "INCOME":
             clean_type = "ALLOCATION"
@@ -26,7 +28,7 @@ class BudgetEntry:
         if not clean_desc or len(clean_desc) > 200:
             raise ValueError("Description is required and must be 200 characters or less.")
 
-        clean_date = (entry_date or "").strip()
+        clean_date = (entry_date or "").strip() or date.today().isoformat()
         try:
             date.fromisoformat(clean_date)
         except ValueError:
@@ -36,15 +38,13 @@ class BudgetEntry:
 
     # Add a new budget entry and return updated derived balance
     @staticmethod
-    def add(club_id, treasurer_id, entry_type, amount, description, entry_date, override_warning=False):
+    def add(club_id, treasurer_id, entry_type, amount, description, entry_date=None, override_warning=False):
         clean_type, num_amount, clean_desc, clean_date = BudgetEntry.validate(
             entry_type, amount, description, entry_date
         )
 
         current_summary = BudgetEntry.getBalance(club_id)
-        budget_warning = False
-        if clean_type == "EXPENSE" and num_amount > current_summary["budgetBalance"]:
-            budget_warning = True
+        budget_warning = clean_type == "EXPENSE" and num_amount > current_summary["budgetBalance"]
 
         with write_transaction() as conn:
             club = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
@@ -75,6 +75,21 @@ class BudgetEntry:
             "budgetWarning": budget_warning,
         }
 
+    # Delete a budget entry belonging to a club
+    @staticmethod
+    def delete(entry_id, club_id):
+        with write_transaction() as conn:
+            row = conn.execute(
+                "SELECT entryID FROM BudgetEntry WHERE entryID = ? AND club_id = ?",
+                (entry_id, club_id),
+            ).fetchone()
+            if row is None:
+                raise LookupError("Budget entry not found in this club.")
+
+            conn.execute("DELETE FROM BudgetEntry WHERE entryID = ?", (entry_id,))
+
+        return {"deleted": True, "entryID": entry_id, "summary": BudgetEntry.getBalance(club_id)}
+
     # List all budget entries for a club
     @staticmethod
     def listByClub(club_id):
@@ -86,7 +101,7 @@ class BudgetEntry:
                 FROM BudgetEntry b
                 JOIN Student s ON s.studentID = b.treasurer_id
                 WHERE b.club_id = ?
-                ORDER BY b.entryDate DESC, b.entryID DESC
+                ORDER BY b.entryID DESC
                 """,
                 (club_id,),
             ).fetchall()
@@ -94,7 +109,7 @@ class BudgetEntry:
         finally:
             conn.close()
 
-    # Derive club balance dynamically (never stored in Club table)
+    # Derive club balance dynamically starting from 5000.00
     @staticmethod
     def getBalance(club_id):
         conn = get_db_connection()
@@ -102,19 +117,21 @@ class BudgetEntry:
             row = conn.execute(
                 """
                 SELECT
-                    COALESCE(SUM(CASE WHEN entryType IN ('ALLOCATION', 'INCOME') THEN amount ELSE 0 END), 0.0) AS totalAllocations,
+                    COALESCE(SUM(CASE WHEN entryType IN ('ALLOCATION', 'INCOME') THEN amount ELSE 0 END), 0.0) AS addedAllocations,
                     COALESCE(SUM(CASE WHEN entryType = 'EXPENSE' THEN amount ELSE 0 END), 0.0) AS totalExpenses,
-                    COALESCE(SUM(CASE WHEN entryType IN ('ALLOCATION', 'INCOME') THEN amount ELSE -amount END), 0.0) AS budgetBalance,
                     COUNT(*) AS entryCount
                 FROM BudgetEntry
                 WHERE club_id = ?
                 """,
                 (club_id,),
             ).fetchone()
+            total_allocations = STARTING_CLUB_BUDGET + row["addedAllocations"]
+            total_expenses = row["totalExpenses"]
+            balance = total_allocations - total_expenses
             return {
-                "totalAllocations": round(row["totalAllocations"], 2),
-                "totalExpenses": round(row["totalExpenses"], 2),
-                "budgetBalance": round(row["budgetBalance"], 2),
+                "totalAllocations": round(total_allocations, 2),
+                "totalExpenses": round(total_expenses, 2),
+                "budgetBalance": round(balance, 2),
                 "entryCount": row["entryCount"],
             }
         finally:

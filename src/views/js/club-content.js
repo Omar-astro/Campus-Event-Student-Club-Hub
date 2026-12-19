@@ -1,5 +1,5 @@
 // ============================================================================
-// Zewail Pulse — Phase 5 Club Announcements, Budget, Q&A & Branding (FR-13..15)
+// Zewail Pulse — Phase 5 Club Announcements, Q&A, Branding & Budget (FR-13..15)
 // Placeholder: P5-16
 // ============================================================================
 
@@ -43,105 +43,34 @@ async function callApi(url, options = {}) {
 }
 
 // ----------------------------------------------------------------------------
-// 1. Showcase Page: Banner (FR-15) & Public Q&A Forum (FR-14)
+// 1. Showcase Page: Banner (FR-15)
 // ----------------------------------------------------------------------------
-let currentQaResolved = false;
-
-async function loadShowcaseQa(clubId) {
-  const list = document.getElementById("showcaseQaList");
-  if (!list) return;
-
-  try {
-    const data = await callApi(`/api/clubs/${clubId}/qa?resolved=${currentQaResolved}`);
-    const items = data.questions || [];
-    if (items.length === 0) {
-      list.innerHTML = `<p class="text-sm text-on-surface-variant">No questions in this tab.</p>`;
-      return;
-    }
-
-    list.innerHTML = items.map((q) => `
-      <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
-        <div>
-          <span class="text-xs font-semibold text-primary">${esc(q.studentName)} asked:</span>
-          <p class="text-sm text-on-surface mt-0.5">${esc(q.questionText)}</p>
-        </div>
-        ${q.answerText ? `
-          <div class="p-space-sm rounded-lg bg-surface-container-lowest border-l-4 border-secondary">
-            <span class="text-xs font-bold text-secondary">
-              ${esc(q.officerName || "Club Officer")} (${esc(q.officerRoleTitle || "Officer")})
-            </span>
-            <p class="text-sm text-on-surface mt-0.5">${esc(q.answerText)}</p>
-          </div>
-        ` : `<span class="text-xs text-on-surface-variant italic">Awaiting officer reply...</span>`}
-      </div>
-    `).join("");
-  } catch (err) {
-    toastMsg("Error", err.message, "error");
-  }
-}
-
-function setupShowcasePage() {
-  if (!document.getElementById("showcaseQaSection")) return;
-
+function setupShowcaseBanner() {
+  const hero = document.getElementById("showcaseHeroSection");
+  if (!hero) return;
   const clubId = new URLSearchParams(window.location.search).get("id");
   if (!clubId) return;
 
-  // Render club bannerImage in hero if present (FR-15)
   callApi(`/api/clubs/${clubId}`).then((data) => {
-    const hero = document.getElementById("showcaseHeroSection");
-    if (hero && data.club && data.club.bannerImage) {
+    if (data.club && data.club.bannerImage) {
       hero.style.backgroundImage = `url('${data.club.bannerImage}')`;
     }
   }).catch(() => {});
-
-  // Active vs Resolved Q&A tabs
-  const tabs = document.getElementById("qaFilterTabs");
-  if (tabs) {
-    tabs.addEventListener("click", (e) => {
-      const btn = e.target.closest(".qa-tab");
-      if (!btn) return;
-      currentQaResolved = btn.dataset.resolved === "true";
-      tabs.querySelectorAll(".qa-tab").forEach((t) => {
-        const active = t === btn;
-        t.classList.toggle("bg-primary", active);
-        t.classList.toggle("text-on-primary", active);
-        t.classList.toggle("bg-surface-container-low", !active);
-        t.classList.toggle("text-on-surface-variant", !active);
-      });
-      loadShowcaseQa(clubId);
-    });
-  }
-
-  // Ask Question form
-  const askForm = document.getElementById("askQuestionForm");
-  if (askForm) {
-    askForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("questionTextInput");
-      const questionText = input.value.trim();
-      if (!questionText) return;
-
-      try {
-        await callApi(`/api/clubs/${clubId}/qa`, {
-          method: "POST",
-          body: JSON.stringify({ questionText }),
-        });
-        input.value = "";
-        currentQaResolved = false;
-        toastMsg("Posted", "Your question was submitted.", "check_circle");
-        loadShowcaseQa(clubId);
-      } catch (err) {
-        toastMsg("Could not post", err.message, "error");
-      }
-    });
-  }
-
-  loadShowcaseQa(clubId);
 }
 
 // ----------------------------------------------------------------------------
-// 2. Club Portal: Mission/Vision, Enrolled Announcements, Budget, Q&A & Settings
+// 2. Club Portal: Mission/Vision, Announcements, Q&A, Branding & Budget
 // ----------------------------------------------------------------------------
+let currentQaResolved = false;
+
+function updateHeaderScheduleText(club) {
+  const el = document.getElementById("portalActiveMembersCount");
+  if (!el || !club) return;
+  el.textContent = club.meetingSchedule
+    ? `${club.name}   ${club.meetingSchedule}`
+    : "";
+}
+
 async function loadPortalAnnouncements(clubId, isOfficer) {
   const list = document.getElementById("portalAnnouncementsList");
   if (!list) return;
@@ -172,49 +101,68 @@ async function loadPortalAnnouncements(clubId, isOfficer) {
   `).join("");
 }
 
+async function loadPortalQa(clubId, isOfficer) {
+  const list = document.getElementById("portalQaList");
+  if (!list) return;
+
+  const data = await callApi(`/api/clubs/${clubId}/qa?resolved=${currentQaResolved}`);
+  const items = data.questions || [];
+  if (items.length === 0) {
+    list.innerHTML = `<p class="text-sm text-on-surface-variant">No questions in this tab.</p>`;
+    return;
+  }
+
+  list.innerHTML = items.map((q) => `
+    <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-2">
+      <div>
+        <span class="text-xs font-semibold text-primary">${esc(q.studentName)} asked:</span>
+        <p class="text-sm text-on-surface mt-0.5">${esc(q.questionText)}</p>
+      </div>
+      ${q.answerText ? `
+        <div class="p-space-sm rounded-lg bg-surface-container-lowest border-l-4 border-secondary">
+          <span class="text-xs font-bold text-secondary">
+            ${esc(q.officerName || "Club Officer")} (${esc(q.officerRoleTitle || "Officer")})
+          </span>
+          <p class="text-sm text-on-surface mt-0.5">${esc(q.answerText)}</p>
+        </div>
+      ` : `<span class="text-xs text-on-surface-variant italic">Awaiting officer reply...</span>`}
+      ${isOfficer ? `
+        <div class="flex gap-2 pt-1">
+          <input class="qa-reply-input flex-1 h-9 px-2 rounded bg-surface-container-lowest text-sm" data-id="${q.qaID}" type="text" value="${esc(q.answerText || "")}" placeholder="Write officer answer..."/>
+          <button class="qa-reply-btn px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold" data-id="${q.qaID}" type="button">Reply</button>
+          <button class="qa-resolve-btn px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-bold" data-id="${q.qaID}" data-resolved="${q.isResolved ? 0 : 1}" type="button">
+            ${q.isResolved ? "Reopen" : "Resolve"}
+          </button>
+        </div>
+      ` : ""}
+    </div>
+  `).join("");
+}
+
 async function loadPortalBudget(clubId) {
   const data = await callApi(`/api/clubs/${clubId}/budget`);
   const s = data.summary || {};
-  document.getElementById("budgetTotalAllocations").textContent = (s.totalAllocations ?? 0).toFixed(2);
+  document.getElementById("budgetTotalAllocations").textContent = (s.totalAllocations ?? 5000).toFixed(2);
   document.getElementById("budgetTotalExpenses").textContent = (s.totalExpenses ?? 0).toFixed(2);
-  document.getElementById("budgetBalance").textContent = (s.budgetBalance ?? 0).toFixed(2);
+  document.getElementById("budgetBalance").textContent = (s.budgetBalance ?? 5000).toFixed(2);
 
   const list = document.getElementById("budgetEntriesList");
   const entries = data.entries || [];
   list.innerHTML = entries.length
     ? entries.map((e) => `
-        <div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low text-sm">
+        <div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low text-sm gap-2">
           <div>
             <span class="font-semibold ${e.entryType === "EXPENSE" ? "text-error" : "text-secondary"}">${esc(e.entryType)}</span>
             <span class="ml-2 text-on-surface">${esc(e.description)}</span>
-            <span class="block text-xs text-on-surface-variant">${esc(e.entryDate)} • ${esc(e.treasurerName)}</span>
+            <span class="block text-xs text-on-surface-variant">${esc(e.treasurerName)}</span>
           </div>
-          <span class="font-bold">${e.entryType === "EXPENSE" ? "-" : "+"}${Number(e.amount).toFixed(2)}</span>
-        </div>
-      `).join("")
-    : `<p class="text-sm text-on-surface-variant">No budget entries recorded yet.</p>`;
-}
-
-async function loadOfficerQa(clubId) {
-  const list = document.getElementById("officerQaList");
-  if (!list) return;
-
-  const data = await callApi(`/api/clubs/${clubId}/qa`);
-  const items = data.questions || [];
-  list.innerHTML = items.length
-    ? items.map((q) => `
-        <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-2">
-          <div class="text-sm font-semibold text-primary">${esc(q.studentName)}: ${esc(q.questionText)}</div>
-          <div class="flex gap-2">
-            <input class="qa-reply-input flex-1 h-9 px-2 rounded bg-surface-container-lowest text-sm" data-id="${q.qaID}" type="text" value="${esc(q.answerText || "")}" placeholder="Write officer answer..."/>
-            <button class="qa-reply-btn px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold" data-id="${q.qaID}" type="button">Reply</button>
-            <button class="qa-resolve-btn px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-bold" data-id="${q.qaID}" data-resolved="${q.isResolved ? 0 : 1}" type="button">
-              ${q.isResolved ? "Reopen" : "Resolve"}
-            </button>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="font-bold">${e.entryType === "EXPENSE" ? "-" : "+"}${Number(e.amount).toFixed(2)}</span>
+            <button class="del-budget-btn px-2 py-1 text-xs rounded bg-error-container text-on-error-container" data-id="${e.entryID}" type="button">Delete</button>
           </div>
         </div>
       `).join("")
-    : `<p class="text-sm text-on-surface-variant">No questions found.</p>`;
+    : `<p class="text-sm text-on-surface-variant">No budget entries yet (starting budget: 5000.00).</p>`;
 }
 
 async function setupPortalPage() {
@@ -232,22 +180,15 @@ async function setupPortalPage() {
     const isMember = my.status === "ACTIVE";
     isOfficer = isMember && role !== "";
 
-    // Show Mission & Vision to all members
-    document.getElementById("portalMission").textContent = club.mission || "No mission statement provided.";
-    document.getElementById("portalVision").textContent = club.vision || "No vision statement provided.";
+    // Unified Mission & Vision text
+    const combinedText = [club.mission, club.vision].filter(Boolean).join("\n\n");
+    document.getElementById("portalMission").textContent = combinedText || "No mission & vision provided.";
+    updateHeaderScheduleText(club);
 
     if (!isMember) return;
 
-    // Show Announcements feed to all enrolled ACTIVE members
-    const annSec = document.getElementById("clubAnnouncementsSection");
-    annSec.classList.remove("hidden");
-    annSec.classList.add("flex");
-    await loadPortalAnnouncements(clubId, isOfficer);
-
-    if (!isOfficer) return;
-
-    // Officer-only sections
-    ["portalShowcaseForm", "announcementForm", "clubBudgetSection", "officerQaSection", "clubSettingsSection"].forEach((id) => {
+    // Show Announcements & Q&A to all enrolled ACTIVE members
+    ["clubAnnouncementsSection", "clubQaSection"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         el.classList.remove("hidden");
@@ -255,28 +196,104 @@ async function setupPortalPage() {
       }
     });
 
-    document.getElementById("portalEditMission").value = club.mission || "";
-    document.getElementById("portalEditVision").value = club.vision || "";
-    document.getElementById("settingsSchedule").value = club.meetingSchedule || "";
-    document.getElementById("settingsContact").value = club.contactEmail || "";
+    await Promise.all([
+      loadPortalAnnouncements(clubId, isOfficer),
+      loadPortalQa(clubId, isOfficer),
+    ]);
+
+    if (!isOfficer) return;
+
+    // Officer-only sections (including all officers for Budget)
+    ["portalShowcaseForm", "announcementForm", "clubSettingsSection", "clubBudgetSection", "budgetEntryForm"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+      }
+    });
+
+    document.getElementById("portalEditMission").value = combinedText;
+
+    // Split saved "time   place" back into Time & Place inputs if present
+    const parts = (club.meetingSchedule || "").split(/\s{2,}/);
+    document.getElementById("settingsTime").value = parts[0] || "";
+    document.getElementById("settingsPlace").value = parts[1] || "";
     document.getElementById("recruitmentSelect").value = club.recruitmentStatus || "CLOSED";
 
-    if (["treasurer", "president"].includes(role.toLowerCase())) {
-      const bForm = document.getElementById("budgetEntryForm");
-      bForm.classList.remove("hidden");
-      bForm.classList.add("flex");
-    }
-
-    await Promise.all([
-      loadPortalBudget(clubId),
-      loadOfficerQa(clubId),
-    ]);
+    await loadPortalBudget(clubId);
   } catch (err) {
     toastMsg("Error", err.message, "error");
     return;
   }
 
-  // Save Mission & Vision
+  // Q&A Active / Resolved tabs
+  const qaTabs = document.getElementById("qaFilterTabs");
+  if (qaTabs) {
+    qaTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".qa-tab");
+      if (!btn) return;
+      currentQaResolved = btn.dataset.resolved === "true";
+      qaTabs.querySelectorAll(".qa-tab").forEach((t) => {
+        const active = t === btn;
+        t.classList.toggle("bg-primary", active);
+        t.classList.toggle("text-on-primary", active);
+        t.classList.toggle("bg-surface-container-low", !active);
+        t.classList.toggle("text-on-surface-variant", !active);
+      });
+      loadPortalQa(clubId, isOfficer);
+    });
+  }
+
+  // Ask Question (enrolled members)
+  document.getElementById("askQuestionForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("questionTextInput");
+    const questionText = input.value.trim();
+    if (!questionText) return;
+    try {
+      await callApi(`/api/clubs/${clubId}/qa`, {
+        method: "POST",
+        body: JSON.stringify({ questionText }),
+      });
+      input.value = "";
+      currentQaResolved = false;
+      toastMsg("Posted", "Question submitted.", "check_circle");
+      loadPortalQa(clubId, isOfficer);
+    } catch (err) {
+      toastMsg("Error", err.message, "error");
+    }
+  });
+
+  // Officer Answer / Resolve Q&A
+  document.getElementById("portalQaList").addEventListener("click", async (e) => {
+    const replyBtn = e.target.closest(".qa-reply-btn");
+    const resolveBtn = e.target.closest(".qa-resolve-btn");
+    try {
+      if (replyBtn) {
+        const qaId = replyBtn.dataset.id;
+        const input = document.querySelector(`.qa-reply-input[data-id="${qaId}"]`);
+        await callApi(`/api/clubs/${clubId}/qa/${qaId}/answer`, {
+          method: "POST",
+          body: JSON.stringify({ answerText: input.value.trim() }),
+        });
+        toastMsg("Replied", "Answer saved.", "check_circle");
+        loadPortalQa(clubId, isOfficer);
+      } else if (resolveBtn) {
+        const qaId = resolveBtn.dataset.id;
+        await callApi(`/api/clubs/${clubId}/qa/${qaId}/resolve`, {
+          method: "PATCH",
+          body: JSON.stringify({ isResolved: resolveBtn.dataset.resolved === "1" }),
+        });
+        loadPortalQa(clubId, isOfficer);
+      }
+    } catch (err) {
+      toastMsg("Error", err.message, "error");
+    }
+  });
+
+  if (!isOfficer) return;
+
+  // Save unified Mission & Vision
   document.getElementById("portalShowcaseForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -284,35 +301,38 @@ async function setupPortalPage() {
         method: "PUT",
         body: JSON.stringify({
           mission: document.getElementById("portalEditMission").value.trim(),
-          vision: document.getElementById("portalEditVision").value.trim(),
+          vision: "",
           meetingSchedule: club.meetingSchedule || "",
           contactEmail: club.contactEmail || "",
         }),
       });
       club = res.club || club;
       document.getElementById("portalMission").textContent = club.mission || "";
-      document.getElementById("portalVision").textContent = club.vision || "";
       toastMsg("Saved", "Mission & Vision updated.", "check_circle");
     } catch (err) {
       toastMsg("Error", err.message, "error");
     }
   });
 
-  // Save Schedule & Contact (FR-15)
+  // Save Time & Place (FR-15) -> updates top header text
   document.getElementById("clubContactSettingsForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const timeVal = document.getElementById("settingsTime").value.trim();
+    const placeVal = document.getElementById("settingsPlace").value.trim();
+    const combinedSchedule = [timeVal, placeVal].filter(Boolean).join("   ");
     try {
       const res = await callApi(`/api/clubs/${clubId}/showcase`, {
         method: "PUT",
         body: JSON.stringify({
           mission: club.mission || "",
           vision: club.vision || "",
-          meetingSchedule: document.getElementById("settingsSchedule").value.trim(),
-          contactEmail: document.getElementById("settingsContact").value.trim(),
+          meetingSchedule: combinedSchedule,
+          contactEmail: club.contactEmail || "",
         }),
       });
       club = res.club || club;
-      toastMsg("Saved", "Schedule & contact updated.", "check_circle");
+      updateHeaderScheduleText(club);
+      toastMsg("Saved", "Time & Place updated.", "check_circle");
     } catch (err) {
       toastMsg("Error", err.message, "error");
     }
@@ -394,7 +414,7 @@ async function setupPortalPage() {
     }
   });
 
-  // Add Budget Entry
+  // Add Budget Entry (no date needed; dropdown category)
   document.getElementById("budgetEntryForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -403,8 +423,7 @@ async function setupPortalPage() {
         body: JSON.stringify({
           entryType: document.getElementById("budgetEntryType").value,
           amount: document.getElementById("budgetAmount").value,
-          entryDate: document.getElementById("budgetDate").value,
-          description: document.getElementById("budgetDescription").value.trim(),
+          description: document.getElementById("budgetCategorySelect").value,
         }),
       });
       const warn = document.getElementById("budgetWarningBanner");
@@ -417,28 +436,14 @@ async function setupPortalPage() {
     }
   });
 
-  // Officer Answer / Resolve Q&A (FR-14)
-  document.getElementById("officerQaList").addEventListener("click", async (e) => {
-    const replyBtn = e.target.closest(".qa-reply-btn");
-    const resolveBtn = e.target.closest(".qa-resolve-btn");
+  // Delete Budget Entry
+  document.getElementById("budgetEntriesList").addEventListener("click", async (e) => {
+    const delBtn = e.target.closest(".del-budget-btn");
+    if (!delBtn) return;
     try {
-      if (replyBtn) {
-        const qaId = replyBtn.dataset.id;
-        const input = document.querySelector(`.qa-reply-input[data-id="${qaId}"]`);
-        await callApi(`/api/clubs/${clubId}/qa/${qaId}/answer`, {
-          method: "POST",
-          body: JSON.stringify({ answerText: input.value.trim() }),
-        });
-        toastMsg("Replied", "Answer saved.", "check_circle");
-        loadOfficerQa(clubId);
-      } else if (resolveBtn) {
-        const qaId = resolveBtn.dataset.id;
-        await callApi(`/api/clubs/${clubId}/qa/${qaId}/resolve`, {
-          method: "PATCH",
-          body: JSON.stringify({ isResolved: resolveBtn.dataset.resolved === "1" }),
-        });
-        loadOfficerQa(clubId);
-      }
+      await callApi(`/api/clubs/${clubId}/budget/${delBtn.dataset.id}`, { method: "DELETE" });
+      toastMsg("Deleted", "Budget entry removed.", "info");
+      loadPortalBudget(clubId);
     } catch (err) {
       toastMsg("Error", err.message, "error");
     }
@@ -446,6 +451,6 @@ async function setupPortalPage() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  setupShowcasePage();
+  setupShowcaseBanner();
   setupPortalPage();
 });

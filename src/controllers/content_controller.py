@@ -74,10 +74,16 @@ def delete_announcement(club_id, announcement_id):
     return jsonify({"message": "Announcement deleted."}), 200
 
 # ----------------------------------------------------------------------------
-# FR-14: Public Club Q&A Forum
+# FR-14: Club Q&A Forum (Enrolled ACTIVE members only)
 # ----------------------------------------------------------------------------
 @content_bp.route("/clubs/<int:club_id>/qa", methods=["GET"])
+@require_student
 def list_club_qa(club_id):
+    student_id = session.get("studentID")
+    membership = Membership.getStudentClubMembership(student_id, club_id)
+    if not membership or membership.get("status") != "ACTIVE":
+        return jsonify({"error": "Only enrolled club members can view the Q&A forum."}), 403
+
     resolved_param = request.args.get("resolved")
     resolved_filter = None
     if resolved_param is not None:
@@ -98,9 +104,14 @@ def list_club_qa(club_id):
 @content_bp.route("/clubs/<int:club_id>/qa", methods=["POST"])
 @require_student
 def ask_question(club_id):
+    student_id = session.get("studentID")
+    membership = Membership.getStudentClubMembership(student_id, club_id)
+    if not membership or membership.get("status") != "ACTIVE":
+        return jsonify({"error": "Only enrolled club members can post questions."}), 403
+
     data = request.get_json(silent=True) or {}
     try:
-        thread = QuestionAnswer.ask(club_id, session.get("studentID"), data.get("questionText"))
+        thread = QuestionAnswer.ask(club_id, student_id, data.get("questionText"))
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except LookupError as e:

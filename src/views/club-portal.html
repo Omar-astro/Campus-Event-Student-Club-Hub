@@ -77,26 +77,18 @@
             <div class="flex flex-col gap-space-md" id="pendingApplicationsList"></div>
           </div>
 
-          <!-- Mission & Vision (Visible to all members; editable by club officers) -->
+          <!-- Mission & Vision (One unified box; visible to all members, editable by officers) -->
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md" id="portalMissionVisionSection">
             <h2 class="font-headline-lg font-bold text-primary">Mission &amp; Vision</h2>
-            <div>
-              <span class="text-xs font-semibold uppercase text-on-surface-variant">Mission</span>
-              <p class="font-body-md text-on-surface mt-1" id="portalMission"></p>
-            </div>
-            <div>
-              <span class="text-xs font-semibold uppercase text-on-surface-variant">Vision</span>
-              <p class="font-body-md text-on-surface mt-1" id="portalVision"></p>
-            </div>
+            <p class="font-body-md text-on-surface whitespace-pre-line" id="portalMission"></p>
             <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl pt-space-sm border-t border-surface-container" id="portalShowcaseForm">
               <span class="font-label-sm font-bold text-primary">Edit Mission &amp; Vision (Officers)</span>
-              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="portalEditMission" rows="2" placeholder="Club Mission" required=""></textarea>
-              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="portalEditVision" rows="2" placeholder="Club Vision"></textarea>
+              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="portalEditMission" rows="3" placeholder="Write the club's mission &amp; vision..." required=""></textarea>
               <button class="self-start px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Save Mission &amp; Vision</button>
             </form>
           </div>
 
-          <!-- [P5-15] 1. Club Announcements Composer & Feed (FR-13: visible to enrolled members; composer for officers) -->
+          <!-- [P5-15] Club Announcements (FR-13: visible to enrolled members; composer for officers) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubAnnouncementsSection">
             <h2 class="font-headline-lg font-bold text-primary">Club Announcements (FR-13)</h2>
             <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="announcementForm">
@@ -113,78 +105,24 @@
             <div class="flex flex-col gap-space-sm" id="portalAnnouncementsList"></div>
           </div>
 
-          <!-- [P5-15] 2. Itemized Club Budget Ledger (FR-13) -->
-          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubBudgetSection">
-            <h2 class="font-headline-lg font-bold text-primary">Club Budget Ledger (FR-13)</h2>
-            <div class="grid grid-cols-3 gap-space-sm text-center">
-              <div class="p-space-sm bg-surface-container-low rounded-lg">
-                <span class="block text-xs text-on-surface-variant">Allocations</span>
-                <span class="font-bold text-secondary" id="budgetTotalAllocations">0.00</span>
-              </div>
-              <div class="p-space-sm bg-surface-container-low rounded-lg">
-                <span class="block text-xs text-on-surface-variant">Expenses</span>
-                <span class="font-bold text-error" id="budgetTotalExpenses">0.00</span>
-              </div>
-              <div class="p-space-sm bg-surface-container-low rounded-lg">
-                <span class="block text-xs text-on-surface-variant">Derived Balance</span>
-                <span class="font-bold text-primary" id="budgetBalance">0.00</span>
+          <!-- [P5-15] Club Q&A Forum (FR-14: enrolled members only; officers can reply & resolve) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubQaSection">
+            <div class="flex flex-wrap items-center justify-between gap-space-sm">
+              <h2 class="font-headline-lg font-bold text-primary">Club Q&amp;A (FR-14)</h2>
+              <div class="flex items-center gap-2" id="qaFilterTabs">
+                <button class="qa-tab px-3 py-1 rounded-full text-xs font-semibold bg-primary text-on-primary" data-resolved="false" type="button">Active</button>
+                <button class="qa-tab px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant" data-resolved="true" type="button">Resolved</button>
               </div>
             </div>
 
-            <div class="hidden p-space-sm rounded-lg bg-error-container text-on-error-container text-sm font-medium" id="budgetWarningBanner">
-              Warning: This expense exceeds the current derived club balance.
-            </div>
-
-            <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="budgetEntryForm">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
-                <select class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetEntryType">
-                  <option value="ALLOCATION">Allocation</option>
-                  <option value="EXPENSE">Expense</option>
-                </select>
-                <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetAmount" type="number" step="0.01" min="0.01" placeholder="Amount (EGP)" required=""/>
-                <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetDate" type="date" required=""/>
-              </div>
-              <div class="flex gap-space-sm">
-                <input class="flex-1 h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetDescription" type="text" maxlength="200" placeholder="Item description" required=""/>
-                <button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Add Entry</button>
+            <form class="flex flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="askQuestionForm">
+              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="questionTextInput" rows="2" placeholder="Ask a question to your club officers..." required=""></textarea>
+              <div class="flex justify-end">
+                <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Post Question</button>
               </div>
             </form>
 
-            <div class="flex flex-col gap-space-xs" id="budgetEntriesList"></div>
-          </div>
-
-          <!-- [P5-15] 3. Q&A Officer Response Queue (FR-14) -->
-          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="officerQaSection">
-            <h2 class="font-headline-lg font-bold text-primary">Q&amp;A Officer Queue (FR-14)</h2>
-            <div class="flex flex-col gap-space-sm" id="officerQaList"></div>
-          </div>
-
-          <!-- [P5-15] 4. Showcase Branding & Recruitment Settings (FR-15) -->
-          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubSettingsSection">
-            <h2 class="font-headline-lg font-bold text-primary">Branding &amp; Recruitment Settings (FR-15)</h2>
-
-            <form class="flex flex-col gap-space-sm" id="clubContactSettingsForm">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
-                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsSchedule" type="text" placeholder="Meeting Schedule"/>
-                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsContact" type="email" placeholder="Contact Email"/>
-              </div>
-              <button class="self-start px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Save Schedule &amp; Contact</button>
-            </form>
-
-            <form class="flex flex-wrap items-center gap-space-sm pt-space-sm border-t border-surface-container" id="clubBannerForm">
-              <input accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="text-sm" id="bannerFileInput" type="file" required=""/>
-              <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Upload Banner (&lt;2MB)</button>
-            </form>
-
-            <div class="flex items-center gap-space-sm pt-space-sm border-t border-surface-container">
-              <label class="font-label-sm font-semibold" for="recruitmentSelect">Recruitment Policy:</label>
-              <select class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="recruitmentSelect">
-                <option value="OPEN">OPEN (Instant Join)</option>
-                <option value="BY_APPLICATION">BY_APPLICATION (Review Queue)</option>
-                <option value="CLOSED">CLOSED</option>
-              </select>
-              <button class="px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-bold" id="saveRecruitmentBtn" type="button">Update Status</button>
-            </div>
+            <div class="flex flex-col gap-space-sm" id="portalQaList"></div>
           </div>
         </section>
 
@@ -192,6 +130,83 @@
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
             <h3 class="font-headline-md font-bold text-primary">Executive &amp; Member Roster (FR-12)</h3>
             <div class="flex flex-col gap-space-sm" id="portalRosterList"></div>
+          </div>
+
+          <!-- [P5-15] Branding & Recruitment Settings (FR-15 — under Roster on right side) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubSettingsSection">
+            <h3 class="font-headline-md font-bold text-primary">Branding &amp; Recruitment Settings (FR-15)</h3>
+
+            <form class="flex flex-col gap-space-sm" id="clubContactSettingsForm">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsTime" type="text" placeholder="Time (e.g. Sundays 4 PM)"/>
+                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsPlace" type="text" placeholder="Place (e.g. Hall B)"/>
+              </div>
+              <button class="self-start px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Save Time &amp; Place</button>
+            </form>
+
+            <form class="flex flex-wrap items-center gap-space-sm pt-space-sm border-t border-surface-container" id="clubBannerForm">
+              <input accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="text-sm" id="bannerFileInput" type="file" required=""/>
+              <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Upload Banner (&lt;2MB)</button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-space-sm pt-space-sm border-t border-surface-container">
+              <label class="font-label-sm font-semibold" for="recruitmentSelect">Recruitment:</label>
+              <select class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="recruitmentSelect">
+                <option value="OPEN">OPEN (Instant Join)</option>
+                <option value="BY_APPLICATION">BY_APPLICATION (Review Queue)</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+              <button class="px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-bold" id="saveRecruitmentBtn" type="button">Update</button>
+            </div>
+          </div>
+
+          <!-- [P5-15] Club Budget Ledger (FR-15 — under Branding on right side) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubBudgetSection">
+            <h3 class="font-headline-md font-bold text-primary">Club Budget (FR-15)</h3>
+            <div class="grid grid-cols-3 gap-space-sm text-center">
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Total Budget</span>
+                <span class="font-bold text-secondary" id="budgetTotalAllocations">5000.00</span>
+              </div>
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Spent</span>
+                <span class="font-bold text-error" id="budgetTotalExpenses">0.00</span>
+              </div>
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Remaining</span>
+                <span class="font-bold text-primary" id="budgetBalance">5000.00</span>
+              </div>
+            </div>
+
+            <div class="hidden p-space-sm rounded-lg bg-error-container text-on-error-container text-sm font-medium" id="budgetWarningBanner">
+              Warning: This expense exceeds the remaining club budget.
+            </div>
+
+            <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="budgetEntryForm">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+                <select class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetEntryType">
+                  <option value="EXPENSE">Expense (Spend)</option>
+                  <option value="ALLOCATION">Allocation (Add Funds)</option>
+                </select>
+                <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetAmount" type="number" step="0.01" min="0.01" placeholder="Amount (EGP)" required=""/>
+              </div>
+              <div class="flex gap-space-sm">
+                <select class="flex-1 h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetCategorySelect" required="">
+                  <option value="">Select allocation / item...</option>
+                  <option value="Event Supplies">Event Supplies</option>
+                  <option value="Equipment & Hardware">Equipment &amp; Hardware</option>
+                  <option value="Marketing & Printing">Marketing &amp; Printing</option>
+                  <option value="Food & Refreshments">Food &amp; Refreshments</option>
+                  <option value="Guest Speaker">Guest Speaker</option>
+                  <option value="Venue & Logistics">Venue &amp; Logistics</option>
+                  <option value="Sponsorship / Grant">Sponsorship / Grant</option>
+                  <option value="Other">Other</option>
+                </select>
+                <button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Add</button>
+              </div>
+            </form>
+
+            <div class="flex flex-col gap-space-xs" id="budgetEntriesList"></div>
           </div>
         </aside>
       </div>

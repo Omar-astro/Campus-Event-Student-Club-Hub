@@ -1,30 +1,10 @@
-# BudgetController Flask Blueprint (FR-13 — Itemized Club Budget Ledger)
+# BudgetController Flask Blueprint (FR-13 / FR-15 — Club Budget Ledger)
 # Placeholder: P5-12
 
-from functools import wraps
 from flask import Blueprint, jsonify, request, session
 from src.controllers.auth_controller import require_club_officer
 from src.models.budget_entry import BudgetEntry
 from src.models.club import Club
-from src.models.membership import Membership
-
-try:
-    from src.controllers.auth_controller import require_club_treasurer
-except ImportError:
-    def require_club_treasurer(fn):
-        @wraps(fn)
-        def wrapper(*args, **kwargs):
-            student_id = session.get("studentID")
-            if not student_id:
-                return jsonify({"error": "Authentication required."}), 401
-            club_id = kwargs.get("club_id")
-            membership = Membership.getStudentClubMembership(student_id, club_id)
-            role = (membership or {}).get("officerRoleTitle") or ""
-            if (membership or {}).get("status") != "ACTIVE" or role.strip().lower() not in ("treasurer", "president"):
-                return jsonify({"error": "Club Treasurer privileges required."}), 403
-            return fn(*args, **kwargs)
-        return wrapper
-
 
 budget_bp = Blueprint("budget", __name__, url_prefix="/api/clubs")
 
@@ -38,7 +18,7 @@ def get_club_budget(club_id):
 
 
 @budget_bp.route("/<int:club_id>/budget", methods=["POST"])
-@require_club_treasurer
+@require_club_officer
 def add_budget_entry(club_id):
     data = request.get_json(silent=True) or {}
     try:
@@ -56,6 +36,17 @@ def add_budget_entry(club_id):
         return jsonify({"error": str(e)}), 404
 
     return jsonify(result), 201
+
+
+@budget_bp.route("/<int:club_id>/budget/<int:entry_id>", methods=["DELETE"])
+@require_club_officer
+def delete_budget_entry(club_id, entry_id):
+    try:
+        result = BudgetEntry.delete(entry_id, club_id)
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify(result), 200
 
 
 @budget_bp.route("/<int:club_id>/budget/balance", methods=["GET"])
