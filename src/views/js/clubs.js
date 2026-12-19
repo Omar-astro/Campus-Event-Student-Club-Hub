@@ -467,7 +467,11 @@
         }
 
         titleEl.textContent = club.name || '';
-        if (countEl) countEl.textContent = `${club.activeMemberCount ?? 0} active members`;
+        if (countEl) {
+          countEl.textContent = club.meetingSchedule
+            ? `${club.name}   ${club.meetingSchedule}`
+            : '';
+        }
         if (roleBadgeEl) {
           roleBadgeEl.textContent = my.officerRoleTitle ? `Officer · ${my.officerRoleTitle}` : 'Active Member';
         }

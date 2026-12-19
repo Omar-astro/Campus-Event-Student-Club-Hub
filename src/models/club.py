@@ -1,8 +1,12 @@
 
-from src.db import get_db_connection
+import io
+from PIL import Image, UnidentifiedImageError
+from src.db import get_db_connection, write_transaction
 
 
 VALID_CATEGORIES = ("ENGINEERING", "SCIENCE", "ARTS", "COMMUNITY")
+VALID_RECRUITMENT = ("OPEN", "BY_APPLICATION", "CLOSED")
+MAX_BANNER_BYTES = 2 * 1024 * 1024  # 2 MB
 
 class Club:
 
@@ -128,16 +132,99 @@ class Club:
         finally:
             conn.close()
 
-# =========================================================================
-# [P5-10] Phase 5 Club Model Extensions (FR-13 & FR-15)
-# Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-# What needs to be added here (per SDD Section 4.2.2):
-# 1. getBudgetBalance(club_id):
-#    - Dynamically derive SUM(allocations) - SUM(expenses) via BudgetEntry (NEVER stored!).
-# 2. updateShowcase(club_id, mission=None, vision=None, meeting_schedule=None, contact_email=None):
-#    - Validate field lengths & non-empty mission; update Club inside write_transaction().
-# 3. setRecruitment(club_id, status):
-#    - Validate status in ('OPEN', 'BY_APPLICATION', 'CLOSED'); update Club.recruitmentStatus.
-# 4. validateBanner(file_storage) & updateBanner(club_id, banner_path):
-#    - Enforce < 2MB size ceiling & Pillow Image.verify() strictly for JPEG/PNG (matching FR-03 avatar safety).
-# =========================================================================
+    # [P5-10] FR-13: Dynamically derived club budget balance
+    @staticmethod
+    def getBudgetBalance(club_id):
+        from src.models.budget_entry import BudgetEntry
+        return BudgetEntry.getBalance(club_id)
+
+    # [P5-10] FR-15: Update club mission, vision, schedule & contact
+    @staticmethod
+    def updateShowcase(club_id, mission=None, vision=None, meeting_schedule=None, contact_email=None):
+        clean_mission = (mission or "").strip()
+        if not clean_mission:
+            raise ValueError("Mission statement cannot be empty.")
+
+        clean_vision = (vision or "").strip()
+        clean_schedule = (meeting_schedule or "").strip()
+        clean_email = (contact_email or "").strip()
+
+        if len(clean_schedule) > 120:
+            raise ValueError("Meeting schedule must be 120 characters or less.")
+        if len(clean_email) > 100:
+            raise ValueError("Contact email must be 100 characters or less.")
+
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                """
+                UPDATE Club
+                SET mission = ?, vision = ?, meetingSchedule = ?, contactEmail = ?
+                WHERE clubID = ?
+                """,
+                (clean_mission, clean_vision, clean_schedule, clean_email, club_id),
+            )
+
+        return Club.getById(club_id)
+
+    # [P5-10] FR-15: Toggle club recruitment status
+    @staticmethod
+    def setRecruitment(club_id, status):
+        clean_status = (status or "").strip().upper()
+        if clean_status not in VALID_RECRUITMENT:
+            raise ValueError("recruitmentStatus must be OPEN, BY_APPLICATION, or CLOSED.")
+
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                "UPDATE Club SET recruitmentStatus = ? WHERE clubID = ?",
+                (clean_status, club_id),
+            )
+
+        return Club.getById(club_id)
+
+    # [P5-10] FR-15: Validate uploaded banner (< 2MB PNG/JPG) & save path
+    @staticmethod
+    def validateBanner(file_storage):
+        if file_storage is None or not file_storage.filename:
+            raise ValueError("Banner image file is required.")
+
+        raw_bytes = file_storage.read()
+        file_storage.seek(0)
+
+        if not raw_bytes:
+            raise ValueError("Uploaded file is empty.")
+        if len(raw_bytes) > MAX_BANNER_BYTES:
+            raise ValueError("Banner image must be smaller than 2 MB.")
+
+        try:
+            img = Image.open(io.BytesIO(raw_bytes))
+            img.verify()
+            fmt = (img.format or "").upper()
+        except (UnidentifiedImageError, Exception):
+            raise ValueError("Invalid image file. Only PNG and JPG are allowed.")
+
+        if fmt not in ("PNG", "JPEG"):
+            raise ValueError("Only PNG and JPG images are allowed.")
+
+        return "png" if fmt == "PNG" else "jpg"
+
+    @staticmethod
+    def updateBanner(club_id, banner_path):
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                "UPDATE Club SET bannerImage = ? WHERE clubID = ?",
+                (banner_path, club_id),
+            )
+
+        return Club.getById(club_id)

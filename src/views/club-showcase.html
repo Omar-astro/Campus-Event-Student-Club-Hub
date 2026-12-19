@@ -55,9 +55,9 @@
   </header>
 
   <main class="w-full pt-20 flex-1">
-    <section class="w-full bg-primary-container text-on-primary py-space-xl px-margin">
-      <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
-        <div>
+    <section class="w-full bg-primary-container text-on-primary py-space-xl px-margin bg-cover bg-center relative" id="showcaseHeroSection">
+      <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg relative z-10">
+        <div class="bg-primary/70 backdrop-blur-sm p-space-md rounded-xl">
           <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="showcaseRecruitmentBadge"></span>
           <h1 class="font-display-sm font-bold mt-2" id="showcaseClubName"></h1>
           <p class="font-body-md text-primary-fixed-dim mt-1" id="showcaseCategory"></p>
@@ -77,19 +77,6 @@
           <p class="font-body-md text-on-surface-variant mt-2" id="showcaseVision"></p>
         </section>
 
-        <!-- =========================================================================
-        [P5-14] Phase 5 Showcase Slots (FR-13, FR-14, FR-15)
-        Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-        Add here:
-        1. Banner image hero support (render Club.bannerImage in hero section above, FR-15).
-        2. Public Club Announcements Feed (#showcaseAnnouncementsList):
-           - Pinned notices anchored at top with pin icon badge (FR-13).
-        3. Interactive Public Q&A Forum (#showcaseQaSection):
-           - Active vs Resolved archive filter tabs (FR-14).
-           - Ask Question form (#askQuestionForm -> POST /api/clubs/<id>/qa, authenticated students).
-           - Thread list (#showcaseQaList) highlighting officer responses with officerRoleTitle badge.
-        Include <script src="js/club-content.js"></script> before </body> once wired.
-        ========================================================================= -->
       </div>
       <aside class="lg:col-span-4 flex flex-col gap-space-lg">
         <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
@@ -140,5 +127,6 @@
 
   <script src="js/api-client.js"></script>  
   <script src="js/clubs.js"></script>
+  <script src="js/club-content.js"></script>
 </body>
 </html>
