@@ -204,7 +204,8 @@ WITH membership_seed(student_id, club_name, officer_role, committee, preference,
     ('202500005', 'AI Club', NULL, NULL, 'Development', 'Interested in AI club activities.', 'ACTIVE'),
     ('202400002', 'AI Club', NULL, NULL, 'Development', 'I would like to join the AI Club.', 'PENDING'),
     ('202500005', 'Science Club', NULL, NULL, 'Research', 'I am interested in research.', 'PENDING'),
-    ('202200006', 'Creative Arts Club', NULL, NULL, 'Design', 'I want to participate in creative activities.', 'PENDING')
+    ('202200006', 'Creative Arts Club', NULL, NULL, 'Design', 'I want to participate in creative activities.', 'PENDING'),
+    ('202400517', 'AI Club', 'Treasurer', 'Finance', 'Finance', 'Managing AI Club budgets and financial allocations.', 'ACTIVE')
 )
 INSERT INTO Membership
 (student_id, club_id, officerRoleTitle, committeeAssigned, committeePreference, statement, status, joinDate)
@@ -263,19 +264,60 @@ INSERT OR IGNORE INTO Bookmark (student_id, event_id, reminderSent, createdAt)
 SELECT b.student_id, e.eventID, 0, datetime('now')
 FROM bookmark_seed b JOIN Event e ON e.title = b.event_title;
 
+WITH announcement_seed(club_name, author_id, title, content, publish_date, is_pinned) AS (
+    VALUES
+    ('AI Club', '202400001', 'Welcome to Fall 2026 AI Track!', 'Weekly ML & Robotics study groups kick off this Sunday at Lab 102.', datetime('now', '-2 days'), 1),
+    ('AI Club', '202400911', 'ROS2 Bootcamp Hardware Kit Checklist', 'Please install Ubuntu 22.04 or Docker before attending Saturday lab.', datetime('now', '-1 day'), 0),
+    ('Science Club', '202300003', 'Research Poster Abstracts Open', 'Submit 250-word abstracts for the upcoming Nano-Bio symposium by next Thursday.', datetime('now', '-3 days'), 1)
+)
+
+INSERT INTO Announcement (club_id, author_id, title, content, publishDate, isPinned)
+SELECT c.clubID, a.author_id, a.title, a.content, a.publish_date, a.is_pinned
+FROM announcement_seed a
+JOIN Club c ON c.name = a.club_name
+WHERE NOT EXISTS (SELECT 1 FROM Announcement old WHERE old.title = a.title);
+
+WITH budget_seed(club_name, treasurer_id, entry_type, amount, description, entry_date) AS (
+    VALUES
+    ('AI Club', '202400517', 'ALLOCATION', 15000.0, 'Fall 2026 Student Union Semester Grant', date('now', '-10 days')),
+    ('AI Club', '202400517', 'EXPENSE', 3200.0, 'Raspberry Pi 5 & LiDAR Sensor Kit Procurement', date('now', '-4 days'))
+)
+INSERT INTO BudgetEntry (club_id, treasurer_id, entryType, amount, description, entryDate)
+SELECT c.clubID, b.treasurer_id, b.entry_type, b.amount, b.description, b.entry_date
+FROM budget_seed b
+JOIN Club c ON c.name = b.club_name
+WHERE NOT EXISTS (SELECT 1 FROM BudgetEntry old WHERE old.description = b.description);
+
+WITH qa_seed(club_name, student_id, officer_id, question_text, answer_text, asked_date, answered_date, is_resolved, is_hidden) AS (
+    VALUES
+    ('AI Club', '202500005', NULL, 'Do beginners need prior Python experience before joining the AI study group?', NULL, datetime('now', '-6 hours'), NULL, 0, 0),
+    ('AI Club', '202401002', '202400001', 'Which room are Thursday office hours held in?', 'Thursdays 1:00–2:30 PM in Engineering Building Room 204.', datetime('now', '-2 days'), datetime('now', '-1 day'), 0, 0),
+    ('AI Club', '202300142', '202400911', 'Will workshop slides be shared after the ROS2 Bootcamp?', 'Yes, all slides and starter repos are posted on the club portal right after the session.', datetime('now', '-5 days'), datetime('now', '-4 days'), 1, 0)
+)
+INSERT INTO QuestionAnswer (club_id, student_id, officer_id, questionText, answerText, askedDate, answeredDate, isResolved, isHidden)
+SELECT c.clubID, q.student_id, q.officer_id, q.question_text, q.answer_text, q.asked_date, q.answered_date, q.is_resolved, q.is_hidden
+FROM qa_seed q
+JOIN Club c ON c.name = q.club_name
+WHERE NOT EXISTS (SELECT 1 FROM QuestionAnswer old WHERE old.questionText = q.question_text);
+
+INSERT INTO EventProposal
+(club_id, venue_id, admin_id, event_id, title, description, category, requestedDate, startTime, endTime, expectedAttendance, status, submittedAt)
+SELECT c.clubID, v.venueID, NULL, NULL,
+       'Campus AI Hackathon Info Session',
+       'Introductory session covering hackathon tracks, team formation, and prizes.',
+       'Academic', date('now', '+18 days'), '15:00', '17:00', 50, 'PENDING', datetime('now')
+FROM Club c, Venue v
+WHERE c.name = 'AI Club'
+  AND v.buildingName = 'Engineering Building' AND v.roomNumber = 'Atrium'
+  AND NOT EXISTS (SELECT 1 FROM EventProposal p WHERE p.title = 'Campus AI Hackathon Info Session');
+
+INSERT OR IGNORE INTO ClubCharterRequest
+(founder_id, admin_id, proposedClubName, category, mission, constitutionDocUrl, advisorName, advisorEmail, status, submittedAt)
+VALUES (
+    '202500318', NULL, 'Zewail Robotics Society', 'ENGINEERING',
+    'Advancing autonomous robotics, embedded control, and inter-university competitions.',
+    'https://zewailcity.edu.eg/docs/robotics-charter.pdf',
+    'Dr. Tarek El-Sayed', 'telsayed@zewailcity.edu.eg', 'PENDING', datetime('now')
+);
+
 COMMIT;
-
--- =========================================================================
--- [P5-02] Phase 5 Seed Data Expansion (Omar Ashraf)
--- What needs to be added here (inside transaction, idempotent INSERT OR IGNORE):
--- 1. Assign a seeded Club Treasurer (officerRoleTitle = 'Treasurer') in AI Club
---    and/or Science Club so FR-13 Budget Ledger workflows can be tested & demoed.
--- 2. Optional second WebsiteAdmin ('EVENT_MODERATOR') or keep 1 active admin for
---    testing FR-20 Minimum-1-Admin Invariant (document clearly in tests).
--- 3. Sample Announcements (1 pinned + 1 regular) for AI Club & Science Club (FR-13).
--- 4. Sample BudgetEntry rows (ALLOCATION + EXPENSE) for AI Club (FR-13).
--- 5. Sample QuestionAnswer rows (1 unanswered, 1 answered, 1 resolved) (FR-14).
--- 6. Sample EventProposal rows (1 PENDING hold on a venue) for Admin review demo (FR-16/17).
--- 7. Sample ClubCharterRequest row (1 PENDING charter) for Admin activation demo (FR-18/19).
--- =========================================================================
-

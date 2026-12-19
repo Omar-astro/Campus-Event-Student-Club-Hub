@@ -163,7 +163,7 @@
 - **Phase 5 Baseline Branch:** `feature/p5-admin-governance-devops` *(keep after PR merge)*
   - **FRs Owned (3):** **FR-17** (Proposal Review & Emergency Cancellation), **FR-19** (Charter Review & Atomic Activation), **FR-20** (Official Events, Q&A Moderation & Min-1-Admin Guard).
   - **Shared & DevOps:** Schema fixes, seed updates, app/blueprint registry, RBAC decorators, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.github/workflows/ci.yml`, root `README.md`.
-  - **Placeholders:** `P5-01`, `P5-02`, `P5-03`, `P5-04`, `P5-05`, `P5-06`, `P5-29`, `P5-30`, `P5-31`, `P5-32`, `P5-33`, `P5-34`, `P5-35`, `P5-36`, `P5-37`, `P5-38`, `P5-44`.
+  - **Placeholders:** `P5-01✅`, `P5-02✅`, `P5-03✅`, `P5-04✅`, `P5-05✅`, `P5-06`, `P5-29`, `P5-30`, `P5-31`, `P5-32`, `P5-33`, `P5-34`, `P5-35`, `P5-36`, `P5-37`, `P5-38`, `P5-44`.
 - **Bonus Branches & Ownership:**
   - `bonus/blueprints-app-factory`: **1A** (`B1A-01`) & **1B** (`B1B-01` `src/extensions.py` + `create_app(config_name)`).
   - `bonus/repository-pattern`: `B1C-01` (`BaseRepository`) & `B1C-02` (`identity_repository.py`).

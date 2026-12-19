@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS BudgetEntry (
     entryID INTEGER PRIMARY KEY AUTOINCREMENT,
     club_id INTEGER NOT NULL,
     treasurer_id TEXT NOT NULL,
-    entryType TEXT NOT NULL CHECK (entryType IN ('INCOME', 'EXPENSE')),
+    entryType TEXT NOT NULL CHECK (entryType IN ('ALLOCATION', 'EXPENSE')),
     amount REAL NOT NULL CHECK (amount > 0),
     description TEXT NOT NULL,
     entryDate TEXT NOT NULL,
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS ClubCharterRequest (
     advisorName TEXT NOT NULL,
     advisorEmail TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDING'
-        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'REVISION_REQUESTED')),
     feedbackNotes TEXT DEFAULT NULL,
     submittedAt TEXT NOT NULL,
     FOREIGN KEY (founder_id) REFERENCES Student(studentID) ON DELETE CASCADE,
@@ -206,7 +206,8 @@ CREATE TABLE IF NOT EXISTS EventProposal (
     startTime TEXT NOT NULL,
     endTime TEXT NOT NULL,
     expectedAttendance INTEGER,
-    status TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN')),
     adminFeedback TEXT,
     submittedAt TEXT NOT NULL
 );
@@ -238,17 +239,16 @@ END;
 
 -- =========================================================================
 -- [P5-01] Phase 5 Schema Alignment & Performance Indexes (Omar Ashraf)
--- What needs to be updated here:
--- 1. BudgetEntry.entryType CHECK: align with SRS/SDD ('ALLOCATION', 'EXPENSE')
---    (optionally allow 'INCOME' as alias if needed for backward compatibility).
--- 2. ClubCharterRequest.status CHECK: add 'REVISION_REQUESTED' alongside
---    ('PENDING', 'APPROVED', 'REJECTED') per FR-19 Scenario 19.3 & SDD Sec 4.4.3.
--- 3. EventProposal.status: add CHECK(status IN ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN')).
--- 4. Add Phase 5 performance indexes:
---    - idx_proposal_venue_date_status ON EventProposal(venue_id, requestedDate, status)
---    - idx_announcement_club_pin      ON Announcement(club_id, isPinned, publishDate)
---    - idx_qa_club_visibility         ON QuestionAnswer(club_id, isHidden, isResolved)
---    - idx_budget_club_date           ON BudgetEntry(club_id, entryDate)
---    - idx_charter_status             ON ClubCharterRequest(status)
 -- =========================================================================
 
+
+CREATE INDEX IF NOT EXISTS idx_proposal_venue_date_status
+    ON EventProposal(venue_id, requestedDate, status);
+CREATE INDEX IF NOT EXISTS idx_announcement_club_pin
+    ON Announcement(club_id, isPinned, publishDate);
+CREATE INDEX IF NOT EXISTS idx_qa_club_visibility
+    ON QuestionAnswer(club_id, isHidden, isResolved);
+CREATE INDEX IF NOT EXISTS idx_budget_club_date
+    ON BudgetEntry(club_id, entryDate);
+CREATE INDEX IF NOT EXISTS idx_charter_status
+    ON ClubCharterRequest(status);

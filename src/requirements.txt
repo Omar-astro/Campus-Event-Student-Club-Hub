@@ -5,12 +5,7 @@ APScheduler>=3.10.0
 Pillow>=10.0.0
 python-dotenv>=1.0.0
 pytest>=8.0.0
-
-# =========================================================================
-# [P5-06] Phase 5 & Bonus Dependencies (Omar Ashraf)
-# Add when implementing DevOps, NFR Verification & Bonus 3:
-# - gunicorn>=22.0.0        # Production WSGI server for Dockerfile ([P5-36])
-# - pytest-cov>=5.0.0       # >= 80% coverage reporting in GitHub Actions ([B3-02])
-# - locust>=2.29.0          # NFR-1 200-user load testing ([P5-39])
-# =========================================================================
+gunicorn>=22.0.0
+pytest-cov>=5.0.0
+locust>=2.29.0
 

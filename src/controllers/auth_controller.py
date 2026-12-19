@@ -200,32 +200,115 @@ def require_student(fn):
     return wrapper
 
 
-def require_club_officer(fn):
+def _extract_club_id(kwargs):
+    """Resolve target club_id from route kwargs, Flask view_args, or JSON body."""
+    club_id = kwargs.get("club_id")
+    if club_id is None and request.view_args:
+        club_id = request.view_args.get("club_id")
+    if club_id is None:
+        payload = request.get_json(silent=True) or {}
+        club_id = payload.get("club_id") or payload.get("clubID")
+    return club_id
+
+
+def _is_club_officer(student_id, club_id) -> bool:
+    from src.models.membership import Membership
+
+    return bool(Membership.isOfficer(student_id, club_id))
+
+
+def _is_club_treasurer(student_id, club_id) -> bool:
+    from src.models.membership import Membership
+
+    member = Membership.getStudentClubMembership(student_id, club_id)
+    if not member or member.get("status") != "ACTIVE":
+        return False
+    role_title = (member.get("officerRoleTitle") or "").strip().lower()
+    return role_title == "treasurer"
+
+
+def _club_role_guard(fn, *, role_check, unauth_role_msg, forbidden_msg):
+    """Shared RBAC decorator enforcing active student club role membership."""
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not session.get("userID"):
             return jsonify({"error": "Authentication required."}), 401
         student_id = session.get("studentID")
         if session.get("role") != "STUDENT" or not student_id:
-            return jsonify({"error": "Club officer access required."}), 403
+            return jsonify({"error": unauth_role_msg}), 403
 
-        club_id = kwargs.get("club_id")
-        if club_id is None and request.view_args:
-            club_id = request.view_args.get("club_id")
-        if club_id is None:
-            payload = request.get_json(silent=True) or {}
-            club_id = payload.get("club_id") or payload.get("clubID")
-
-        is_officer = False
+        club_id = _extract_club_id(kwargs)
+        authorized = False
         if club_id is not None:
             try:
-                from src.models.membership import Membership
-                is_officer = bool(Membership.isOfficer(student_id, club_id))
+                authorized = bool(role_check(student_id, club_id))
             except (ImportError, AttributeError):
-                is_officer = False
+                authorized = False
 
-        if not is_officer:
-            return jsonify({"error": "Club officer privileges required."}), 403
+        if not authorized:
+            return jsonify({"error": forbidden_msg}), 403
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
+def require_club_officer(fn):
+    return _club_role_guard(
+        fn,
+        role_check=_is_club_officer,
+        unauth_role_msg="Club officer access required.",
+        forbidden_msg="Club officer privileges required.",
+    )
+
+
+def require_club_treasurer(fn):
+    """Restrict financial ledger mutations to the club's active Treasurer."""
+    return _club_role_guard(
+        fn,
+        role_check=_is_club_treasurer,
+        unauth_role_msg="Club treasurer access required.",
+        forbidden_msg="Club treasurer privileges required.",
+    )
+
+
+def require_admin(fn):
+    """Restrict /api/admin/* endpoints to active verified WebsiteAdmin accounts."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user_id = session.get("userID")
+        if not user_id:
+            return jsonify({"error": "Authentication required."}), 401
+        if session.get("role") != "ADMIN":
+            return jsonify({"error": "Administrator access required."}), 403
+
+        is_active_admin = False
+        try:
+            from src.models.website_admin import WebsiteAdmin
+
+            admin = WebsiteAdmin.getByUserId(user_id)
+            is_active_admin = admin is not None and bool(admin.get("isVerified", 1))
+        except (ImportError, AttributeError):
+            # Fallback against DB directly until [P5-29] WebsiteAdmin model exists
+            from src.db import get_db_connection
+
+            conn = get_db_connection()
+            try:
+                row = conn.execute(
+                    """
+                    SELECT wa.adminID
+                    FROM WebsiteAdmin wa
+                    JOIN User u ON u.userID = wa.userID
+                    WHERE wa.userID = ? AND u.role = 'ADMIN' AND u.isVerified = 1
+                    LIMIT 1
+                    """,
+                    (user_id,),
+                ).fetchone()
+                is_active_admin = row is not None
+            finally:
+                conn.close()
+
+        if not is_active_admin:
+            return jsonify({"error": "Administrator privileges required."}), 403
         return fn(*args, **kwargs)
 
     return wrapper
@@ -282,17 +365,4 @@ def reset_password():
     )
 
     return jsonify({"message": "Password has been reset successfully."}), 200
-
-# =========================================================================
-# [P5-05a] Phase 5 RBAC Decorators (Omar Ashraf — feature/p5-admin-governance-devops)
-# What needs to be added here:
-# 1. require_admin(fn):
-#    - Return 401 if not session.get("userID").
-#    - Return 403 if session.get("role") != "ADMIN" or WebsiteAdmin.getByUserId() is None/inactive.
-#    - Used by all /api/admin/* routes (FR-17, FR-19, FR-20).
-# 2. require_club_treasurer(fn):
-#    - Return 401 if unauthenticated; verify student holds active Membership in club_id with
-#      LOWER(officerRoleTitle) == 'treasurer' (or 'president' if permitted) -> else 403.
-#    - Used by POST /api/clubs/<club_id>/budget (FR-13).
-# =========================================================================
 
