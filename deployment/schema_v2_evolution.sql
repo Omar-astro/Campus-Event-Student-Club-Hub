@@ -33,6 +33,6 @@
 --    Add optional spendingCategory column to BudgetEntry (Equipment, Catering,
 --    Venue, Marketing, Operations, Other) and budgetAlertThreshold REAL to Club.
 --
--- (FR-23 Calendar .ics / Attendance .csv Export and FR-25 Strategy-Powered
+-- (FR-23 Edit & Resubmit Event Proposals and FR-25 Strategy-Powered
 --  Event Recommendations require no new tables.)
 -- =========================================================================

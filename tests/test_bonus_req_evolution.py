@@ -11,8 +11,9 @@ Planned Test Cases (10 tests covering all 5 proposed FRs):
           with valid ZP-XXXX-XXXX ticketCode & promotion email dispatched.
 3. FR-22: Checked-in attendee submits 5-star review -> 201 & avgRating computed accurately.
 4. FR-22: Non-attendee or duplicate reviewer rejected (403/409); invalid rating (0 or 6) -> 400.
-5. FR-23: GET /api/events/<id>/export.ics returns text/calendar containing BEGIN:VEVENT & DTSTART.
-6. FR-23: Officer GET /api/events/<id>/roster.csv returns text/csv with header & attendee ticket codes.
+5. FR-23: Officer PUT /api/clubs/<id>/proposals/<pid> edits a PENDING proposal without self-conflict.
+6. FR-23: Officer resubmits a REJECTED proposal -> status resets to PENDING & adminFeedback clears;
+          editing an APPROVED proposal -> 409 Conflict.
 7. FR-24: Budget analytics aggregates expenses by category and sets belowThresholdAlert=True when
           derived balance drops below configured threshold.
 8. FR-25: GET /api/events/recommendations?strategy=major ranks student's major events first.

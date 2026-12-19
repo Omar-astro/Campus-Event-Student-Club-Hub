@@ -196,6 +196,13 @@ class EventProposal:
             )
         return EventProposal.getById(proposal_id)
 
+    # [B2-03 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
+    # Implement EventProposal.update_or_resubmit(proposal_id, club_id, venue_id, title,
+    # description, category, requested_date, start_time, end_time, expected_attendance):
+    #   - Only allow PENDING, REJECTED, or WITHDRAWN (raise ConflictError if APPROVED).
+    #   - Validate fields + Venue.checkCapacity() + Venue.isAvailable(..., exclude_proposal_id=proposal_id).
+    #   - Update columns, reset status = 'PENDING', clear admin_id = NULL & adminFeedback = NULL.
+
     @staticmethod
     def approve(proposal_id, admin_id, admin_user_id, ip_address=None):
         """FR-17: approve a PENDING proposal and create the Event atomically."""

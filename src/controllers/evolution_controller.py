@@ -14,9 +14,12 @@ Proposed Endpoints (5 New Functional Requirements for SRS v2.0):
 2. FR-22 (Post-Event Ratings & Feedback — Ahmad):
    - POST   /api/events/<int:event_id>/feedback       [@require_student] -> Submit 1–5 rating & review (201)
    - GET    /api/events/<int:event_id>/feedback       -> Derived avgRating, histogram & reviews (200)
-3. FR-23 (Calendar .ics & Attendance .csv Export — Abdelrahman):
-   - GET    /api/events/<int:event_id>/export.ics     -> RFC 5545 text/calendar download
-   - GET    /api/events/<int:event_id>/roster.csv     [@require_club_officer] -> Attendance CSV export
+3. FR-23 (Edit & Resubmit Event Proposals — Abdelrahman):
+   - PUT    /api/clubs/<int:club_id>/proposals/<int:proposal_id> [@require_club_officer]
+     -> Edit PENDING or resubmit REJECTED/WITHDRAWN proposal via EventProposal.update_or_resubmit()
+     -> Runs Venue.checkCapacity() & Venue.isAvailable(..., exclude_proposal_id=proposal_id)
+     -> Resets status='PENDING', clears admin_id & adminFeedback
+   - (Also support optional excludeProposalId in POST /api/proposals/check-conflict)
 4. FR-24 (Budget Category Analytics & Threshold Alerts — Ahmad):
    - GET    /api/clubs/<int:club_id>/budget/analytics [@require_club_officer] -> Category breakdown & alert flag
    - PATCH  /api/clubs/<int:club_id>/budget/threshold [@require_club_treasurer] -> Set low-balance alert threshold

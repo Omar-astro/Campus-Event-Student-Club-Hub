@@ -155,6 +155,9 @@
           p.status === 'PENDING'
             ? `<button type="button" class="withdraw-btn mt-2 text-xs font-semibold text-error hover:underline" data-id="${esc(p.proposalID)}">Withdraw</button>`
             : '';
+        // [B2-04 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
+        // Add "Edit" / "Edit & Resubmit" button for PENDING/REJECTED/WITHDRAWN proposals to prefill
+        // #eventProposalForm, pass excludeProposalId to /api/proposals/check-conflict, and PUT update.
         return (
           '<div class="p-3 rounded-xl border border-outline-variant/40">' +
           `<div class="flex items-start justify-between gap-2"><p class="font-semibold text-primary">${esc(p.title)}</p>` +

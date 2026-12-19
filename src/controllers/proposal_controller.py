@@ -118,3 +118,9 @@ def withdraw_proposal(club_id, proposal_id):
         return jsonify({"error": str(exc)}), 409
     except DatabaseError:
         return jsonify({"error": "Unable to withdraw the proposal."}), 500
+
+
+# [B2-03 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
+# 1. Accept optional excludeProposalId in POST /api/proposals/check-conflict and pass to Venue.isAvailable().
+# 2. Add PUT /api/clubs/<int:club_id>/proposals/<int:proposal_id> [@require_club_officer]
+#    delegating to EventProposal.update_or_resubmit(...) and returning 200 {"proposal": ...}.

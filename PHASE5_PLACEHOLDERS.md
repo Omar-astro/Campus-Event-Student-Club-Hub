@@ -131,7 +131,7 @@
 | :--- | :--- | :--- | :--- |
 | **FR-21** | **Event Waitlist & Automatic Seat Promotion** | Students join a FIFO waitlist on full events; when a registered attendee withdraws, the #1 waitlisted student is atomically promoted to `REGISTERED` with a digital ticket & email alert. *(Great Showcase for Repository + Singleton + Adapter Sequence Diagram!)* | Abdelrahman |
 | **FR-22** | **Post-Event Attendee Ratings & Feedback Reviews** | Checked-in / registered attendees submit a single 1–5 star rating & review (<= 500 chars); event showcases dynamically derive average rating & star distribution. | Ahmad |
-| **FR-23** | **Calendar Invite (`.ics`) & Attendance Roster (`.csv`) Export** | Visitors/students download RFC 5545 `.ics` calendar invites from event showcases; club officers export live event attendance rosters as `.csv`. | Abdelrahman |
+| **FR-23** | **Edit & Resubmit Event Proposals** | Officers edit a `PENDING` proposal or edit & resubmit a `REJECTED`/`WITHDRAWN` proposal in place (`proposals.html`), re-running the venue conflict check with `exclude_proposal_id`, resetting status to `PENDING`, and clearing stale admin feedback without retyping from scratch. *(Mirrors Abdelrahman's `ClubCharterRequest.resubmit()`!)* | Abdelrahman |
 | **FR-24** | **Club Budget Category Analytics & Low-Balance Threshold Alerts** | Extends FR-13 `BudgetEntry` with spending categories (`Equipment`, `Catering`, `Venue`, `Marketing`, `Operations`, `Other`) and a treasurer-configured minimum balance warning threshold. | Ahmad |
 | **FR-25** | **Personalized Event Recommendations (Strategy-Powered)** | Dashboard "Recommended For You" widget backed directly by Bonus 1D's **Strategy Pattern** (`MajorMatchStrategy`, `ClubAffinityStrategy`, `PopularityStrategy`), switchable at runtime via query param. | Omar |
 
@@ -141,7 +141,7 @@
 - **B2-01** — [deployment/schema_v2_evolution.sql](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/deployment/schema_v2_evolution.sql) — Additive schema for `EventWaitlist`, `EventFeedback`, `BudgetEntry.spendingCategory` & `Club.budgetAlertThreshold`.
 - **B2-02** — [src/models/event_waitlist.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/models/event_waitlist.py) & [src/models/event_feedback.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/models/event_feedback.py) — Models for FR-21 & FR-22.
 - **B2-03** — [src/controllers/evolution_controller.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/controllers/evolution_controller.py) — `evolution_bp` endpoints for FR-21..FR-25.
-- **B2-04** — [src/views/js/evolution.js](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/views/js/evolution.js) + comment slots in `event-details.html`, `dashboard.html`, `club-portal.html` — Frontend UI wiring for FR-21..FR-25.
+- **B2-04** — [src/views/js/evolution.js](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/views/js/evolution.js) + comment slots in `event-details.html`, `proposals.html`, `dashboard.html`, `club-portal.html` — Frontend UI wiring for FR-21..FR-25.
 - **B2-05** — [tests/test_bonus_req_evolution.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/tests/test_bonus_req_evolution.py) — 10 automated pytest tests (exceeding the >= 4 requirement) covering FR-21..FR-25.
 - **B2-06** — [docs/Bonus_SRS_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_SRS_v2_Template.md) & [docs/Bonus_Design_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_Design_v2_Template.md) — Templates for `CSAI203_SRS_v2_Team17_202400725.pdf` & `CSAI203_Design_v2_Team17_202400725.pdf`.
 
@@ -179,7 +179,7 @@
 - **Bonus Branches & Ownership:**
   - `bonus/repository-pattern`: `B1C-03` (`event_repository.py`).
   - `bonus/design-patterns`: `B1D-03` (Strategy Pattern: `VenueSlotStrategy` & `EventRecommendationStrategy`).
-  - `bonus/req-evolution`: Proposed **FR-21** (Waitlist & Auto-Promotion), **FR-23** (`.ics` & `.csv` Export), `schema_v2_evolution.sql`, `Bonus_SRS_v2` (`B2-06a`).
+  - `bonus/req-evolution`: Proposed **FR-21** (Waitlist & Auto-Promotion), **FR-23** (Edit & Resubmit Event Proposals), `schema_v2_evolution.sql`, `Bonus_SRS_v2` (`B2-06a`).
   - `bonus/integration-coverage`: Event/Proposal/Charter E2E integration tests (`B3-01`).
 
 ### 3. Ahmad Magdy (`202400517`) — Club Content, Budget Ledger, Q&A, Branding, Security/Recovery/A11y NFRs & Final Report
