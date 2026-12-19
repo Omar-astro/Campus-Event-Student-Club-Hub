@@ -1,12 +1,23 @@
 from datetime import datetime, timezone
 
-from src.db import write_transaction
+from src.db import get_db_connection, write_transaction
 
 SUPPORTED_ACTION_TYPES = {
     "LOCKOUT",
     "PASSWORD_RESET",
     "MEMBER_OFFBOARDED",
     "LEADERSHIP_HANDOVER",
+    "PROPOSAL_APPROVED",
+    "PROPOSAL_REJECTED",
+    "EVENT_CANCELLED",
+    "OFFICIAL_EVENT_PUBLISHED",
+    "CHARTER_APPROVED",
+    "CHARTER_REVISION_REQUESTED",
+    "CHARTER_REJECTED",
+    "POST_HIDDEN",
+    "ADMIN_CREATED",
+    "ADMIN_DEACTIVATED",
+    "EVENT_REMINDER_SENT",
 }
 
 
@@ -77,17 +88,49 @@ class AuditLog:
             timestamp=timestamp,
         )
 
-# =========================================================================
-# [P5-31] Phase 5 AuditLog Extensions (FR-17, FR-19, FR-20)
-# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
-# What needs to be updated/added here:
-# 1. Expand SUPPORTED_ACTION_TYPES to include Phase 5 governance events:
-#    "PROPOSAL_APPROVED", "PROPOSAL_REJECTED", "EVENT_CANCELLED",
-#    "OFFICIAL_EVENT_PUBLISHED", "CHARTER_APPROVED", "CHARTER_REVISION_REQUESTED",
-#    "CHARTER_REJECTED", "POST_HIDDEN", "ADMIN_CREATED", "ADMIN_DEACTIVATED",
-#    "EVENT_REMINDER_SENT".
-# 2. Add AuditLog.listRecent(limit=100, action_type=None, target_entity=None) -> list[dict]:
-#    - Queries immutable AuditLog joined with User.email ordered by timestamp DESC, logID DESC
-#      for the Admin Governance Console Audit Log viewer (FR-20).
-# =========================================================================
+    @staticmethod
+    def listRecent(limit=100, action_type=None, target_entity=None):
+        """Return recent AuditLog entries joined with actor User info for the Admin Console."""
+        try:
+            safe_limit = max(1, min(int(limit), 500))
+        except (TypeError, ValueError):
+            safe_limit = 100
+
+        clauses = []
+        params = []
+        if isinstance(action_type, str) and action_type.strip():
+            clauses.append("a.actionType = ?")
+            params.append(action_type.strip())
+        if isinstance(target_entity, str) and target_entity.strip():
+            clauses.append("a.targetEntity = ?")
+            params.append(target_entity.strip())
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(safe_limit)
+
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(
+                f"""
+                SELECT
+                    a.logID,
+                    a.user_id,
+                    u.email AS actorEmail,
+                    u.role AS actorRole,
+                    a.actionType,
+                    a.targetEntity,
+                    a.details,
+                    a.ipAddress,
+                    a.timestamp
+                FROM AuditLog a
+                LEFT JOIN User u ON u.userID = a.user_id
+                {where_sql}
+                ORDER BY a.timestamp DESC, a.logID DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            conn.close()
 

@@ -6,37 +6,344 @@
   <title>Zewail Pulse - Admin Governance Console</title>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
   <link href="css/styles.css" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-error-container": "#93000a", "error-container": "#ffdad6",
+            "on-background": "#131b2e", "surface-variant": "#dae2fd", "secondary-container": "#76f4e0",
+            "surface-container-highest": "#dae2fd", "on-primary": "#ffffff", "surface-tint": "#495f82",
+            "error": "#ba1a1a", "surface": "#faf8ff", "primary-container": "#0b2545",
+            "surface-container-low": "#f2f3ff", "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
 </head>
-<body class="bg-[#faf8ff] text-[#131b2e] antialiased min-h-screen flex flex-col">
-  <!-- =========================================================================
-  [P5-33] View: Website Administrator Governance Console (FR-17, FR-19, FR-20)
-  Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
-  =========================================================================
-  What needs to be built here (matching Zewail Pulse Tailwind design tokens & 360px responsive layout):
-  1. Shared Top Navigation Bar + Admin role guard (redirect non-ADMIN users to dashboard.html).
-  2. Governance KPI Header Strip:
-     - Pending Event Proposals count, Pending Club Charters count, Active Admins count, Recent Audit Actions.
-  3. Tab Navigation (#adminConsoleTabs) switching between 5 Governance Panels:
-     - Tab 1: Event Proposal Review Queue & Emergency Event Cancellation (FR-17)
-       - Pending proposal cards with venue capacity check, "Approve & Commit to Calendar" button,
-         "Reject with Mandatory Feedback" modal, plus Active Events table with "Cancel Event (Broadcast Alert)".
-     - Tab 2: Club Charter Review & One-Click Automated Activation (FR-19)
-       - Pending charter cards with constitution link, advisor details, "Approve & Provision Club" button
-         (creates Club CLOSED + promotes founder to President), "Request Revision" modal, "Reject" modal.
-     - Tab 3: Official University Event Publisher (FR-20)
-       - Form (#officialEventForm) creating institution-wide events (club_id=NULL -> "University Administration")
-         with venue selector, date/timeslot, capacity, and conflict warning banner.
-     - Tab 4: Public Q&A Forum Moderation (FR-20)
-       - Cross-club Q&A list with "Hide Post" button + mandatory moderation rationale modal (logs to AuditLog).
-     - Tab 5: Admin Accounts & Immutable Audit Log (FR-20)
-       - Active WebsiteAdmin roster with "Deactivate" action (demonstrating Minimum 1 Admin Invariant alert!)
-       - Filterable immutable AuditLog table (timestamp, actionType, targetEntity, details, ipAddress).
-  4. Shared Toast Notification (#toastNotification).
-  ========================================================================= -->
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-4 sm:px-margin flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6 flex-shrink-0">
+        <a class="flex items-center gap-2.5 group" href="admin.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="text-[11px] font-semibold text-on-surface-variant tracking-wider uppercase leading-none mt-1">Admin Console</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-1 p-1 bg-surface-container-low rounded-full">
+          <a aria-current="page" class="px-4 py-1.5 bg-primary-container text-on-primary text-sm font-semibold rounded-full shadow-sm" href="admin.html">Admin Console</a>
+          <a class="px-4 py-1.5 rounded-full text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="events.html">Events Board</a>
+          <a class="px-4 py-1.5 rounded-full text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3 flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-24 pb-12 bg-surface flex-1">
+    <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-margin flex flex-col gap-6">
+
+      <!-- Governance Hero & KPI Strip -->
+      <section class="rounded-2xl bg-gradient-to-r from-primary via-primary-container to-primary text-on-primary p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-secondary-fixed font-semibold">Platform Governance • FR-17 / FR-19 / FR-20</span>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">Website Administrator Console</h1>
+            <p class="text-sm text-primary-fixed-dim mt-1">Review event proposals and club charters, publish official events, moderate Q&amp;A threads, and inspect immutable audit logs.</p>
+          </div>
+          <button id="refreshConsoleBtn" type="button" class="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-sm font-semibold transition-colors">
+            <span class="material-symbols-outlined text-[18px]">refresh</span> Refresh Data
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-5 border-t border-surface-container-high/15">
+          <div class="p-4 rounded-xl bg-surface-container-lowest/10">
+            <span class="text-2xl font-bold block" id="kpiPendingProposals">0</span>
+            <span class="text-xs text-primary-fixed-dim">Pending Proposals</span>
+          </div>
+          <div class="p-4 rounded-xl bg-surface-container-lowest/10">
+            <span class="text-2xl font-bold block" id="kpiPendingCharters">0</span>
+            <span class="text-xs text-primary-fixed-dim">Pending Charters</span>
+          </div>
+          <div class="p-4 rounded-xl bg-surface-container-lowest/10">
+            <span class="text-2xl font-bold block" id="kpiActiveAdmins">0</span>
+            <span class="text-xs text-primary-fixed-dim">Active Admins</span>
+          </div>
+          <div class="p-4 rounded-xl bg-surface-container-lowest/10">
+            <span class="text-2xl font-bold block" id="kpiAuditCount">0</span>
+            <span class="text-xs text-primary-fixed-dim">Recent Audit Actions</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5-Tab Navigation -->
+      <nav aria-label="Governance Sections" id="adminConsoleTabs" class="flex flex-wrap gap-2 p-1.5 bg-surface-container-low rounded-2xl border border-outline-variant/40">
+        <button type="button" data-tab="proposals" aria-selected="true" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-primary-container text-on-primary shadow-sm flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">event_available</span> Proposals &amp; Cancellations
+        </button>
+        <button type="button" data-tab="charters" aria-selected="false" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">assured_workload</span> Club Charters
+        </button>
+        <button type="button" data-tab="official" aria-selected="false" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">campaign</span> Official Events
+        </button>
+        <button type="button" data-tab="moderation" aria-selected="false" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">shield</span> Q&amp;A Moderation
+        </button>
+        <button type="button" data-tab="admins" aria-selected="false" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span> Admins &amp; Audit Log
+        </button>
+      </nav>
+
+      <!-- TAB 1: Event Proposal Review Queue & Emergency Cancellation (FR-17) -->
+      <section id="tab-proposals" class="admin-tab-panel flex flex-col gap-6">
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-primary">Club Event Proposal Queue</h2>
+              <p class="text-xs text-on-surface-variant">Approve to commit onto the live calendar or reject with mandatory feedback to release the provisional venue hold.</p>
+            </div>
+            <select id="proposalStatusFilter" aria-label="Filter proposals by status" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm">
+              <option value="PENDING" selected>Pending Only</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="ALL">All Statuses</option>
+            </select>
+          </div>
+          <div id="proposalsQueueList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+          <h2 class="text-lg font-bold text-primary mb-1">Active Campus Events — Emergency Cancellation</h2>
+          <p class="text-xs text-on-surface-variant mb-4">Cancelling an event sets status to CANCELLED and emails all registered attendees and bookmarkers.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+              <thead>
+                <tr class="border-b border-outline-variant/50 text-xs uppercase text-on-surface-variant">
+                  <th class="py-2.5 pr-4">Event</th>
+                  <th class="py-2.5 pr-4">Host</th>
+                  <th class="py-2.5 pr-4">Date &amp; Venue</th>
+                  <th class="py-2.5 pr-4">Registered</th>
+                  <th class="py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="activeEventsCancelList" class="divide-y divide-outline-variant/30"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Club Charter Review & Activation (FR-19) -->
+      <section id="tab-charters" class="admin-tab-panel hidden flex flex-col gap-6">
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-primary">Club Charter Requests</h2>
+              <p class="text-xs text-on-surface-variant">Approving atomically provisions a new Club (CLOSED recruitment) and promotes the founder to President.</p>
+            </div>
+            <select id="charterStatusFilter" aria-label="Filter charters by status" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm">
+              <option value="PENDING" selected>Pending Only</option>
+              <option value="REVISION_REQUESTED">Revision Requested</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="ALL">All Statuses</option>
+            </select>
+          </div>
+          <div id="chartersQueueList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Official University Event Publisher (FR-20) -->
+      <section id="tab-official" class="admin-tab-panel hidden">
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 max-w-3xl">
+          <h2 class="text-lg font-bold text-primary">Publish Official University Event</h2>
+          <p class="text-xs text-on-surface-variant mb-4">Published immediately under host <strong>University Administration</strong> with live venue capacity and conflict validation.</p>
+
+          <div id="officialEventBanner" class="hidden mb-4 p-3.5 rounded-xl bg-error-container text-on-error-container text-sm font-medium"></div>
+
+          <form id="officialEventForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="officialTitle" class="block text-xs font-semibold text-on-surface-variant mb-1">Event Title *</label>
+              <input id="officialTitle" name="title" type="text" required maxlength="120" placeholder="e.g., Fall Undergraduate Research Convocation" class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+            </div>
+            <div>
+              <label for="officialVenueSelect" class="block text-xs font-semibold text-on-surface-variant mb-1">Campus Venue *</label>
+              <select id="officialVenueSelect" name="venue_id" required class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"></select>
+            </div>
+            <div>
+              <label for="officialCapacity" class="block text-xs font-semibold text-on-surface-variant mb-1">Capacity *</label>
+              <input id="officialCapacity" name="capacity" type="number" min="1" required placeholder="Max seats" class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+            </div>
+            <div>
+              <label for="officialCategory" class="block text-xs font-semibold text-on-surface-variant mb-1">Category *</label>
+              <select id="officialCategory" name="category" required class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm">
+                <option value="ACADEMIC">ACADEMIC</option>
+                <option value="ENGINEERING">ENGINEERING</option>
+                <option value="SCIENCE">SCIENCE</option>
+                <option value="ARTS">ARTS</option>
+                <option value="COMMUNITY">COMMUNITY</option>
+                <option value="CAREER">CAREER</option>
+              </select>
+            </div>
+            <div>
+              <label for="officialMajorFocus" class="block text-xs font-semibold text-on-surface-variant mb-1">Major Focus (optional)</label>
+              <input id="officialMajorFocus" name="majorFocus" type="text" maxlength="50" placeholder="Leave blank for All Majors" class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+            </div>
+            <div>
+              <label for="officialDate" class="block text-xs font-semibold text-on-surface-variant mb-1">Event Date *</label>
+              <input id="officialDate" name="eventDate" type="date" required class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="officialStart" class="block text-xs font-semibold text-on-surface-variant mb-1">Start *</label>
+                <input id="officialStart" name="startTime" type="time" required class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              </div>
+              <div>
+                <label for="officialEnd" class="block text-xs font-semibold text-on-surface-variant mb-1">End *</label>
+                <input id="officialEnd" name="endTime" type="time" required class="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="officialDescription" class="block text-xs font-semibold text-on-surface-variant mb-1">Description</label>
+              <textarea id="officialDescription" name="description" rows="3" placeholder="Details visible on the public Events Board..." class="w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"></textarea>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit" class="px-6 py-2.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-sm font-semibold shadow-sm">
+                Publish Official Event
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: Public Q&A Forum Moderation (FR-20) -->
+      <section id="tab-moderation" class="admin-tab-panel hidden">
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-primary">Public Q&amp;A Forum Moderation</h2>
+              <p class="text-xs text-on-surface-variant">Hide inappropriate threads with a mandatory rationale logged immutably to AuditLog.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm text-on-surface-variant cursor-pointer">
+              <input id="qaIncludeHidden" type="checkbox" checked class="rounded border-outline-variant"/>
+              Include Hidden Posts
+            </label>
+          </div>
+          <div id="qaModerationList" class="flex flex-col gap-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Admin Accounts & Immutable Audit Log (FR-20) -->
+      <section id="tab-admins" class="admin-tab-panel hidden flex flex-col gap-6">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div class="xl:col-span-7 bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+            <h2 class="text-lg font-bold text-primary mb-1">Website Administrators</h2>
+            <p class="text-xs text-on-surface-variant mb-4">Minimum 1 active administrator is strictly enforced by platform invariants (HTTP 409 guard).</p>
+            <div id="adminInvariantAlert" class="hidden mb-4 p-3.5 rounded-xl bg-error-container text-on-error-container text-sm font-medium"></div>
+            <div id="adminAccountsList" class="flex flex-col gap-3"></div>
+          </div>
+
+          <div class="xl:col-span-5 bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+            <h2 class="text-lg font-bold text-primary mb-1">Provision Administrator</h2>
+            <p class="text-xs text-on-surface-variant mb-4">Only active SUPER_ADMIN accounts can add new administrators.</p>
+            <form id="createAdminForm" class="flex flex-col gap-3">
+              <input name="email" type="email" required placeholder="Login email (name@zewailcity.edu.eg)" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              <input name="adminStaffEmail" type="email" required placeholder="Staff email" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              <input name="departmentOffice" type="text" maxlength="80" placeholder="Department / Office (e.g., Student Affairs)" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              <select name="permissionsLevel" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm">
+                <option value="EVENT_MODERATOR">EVENT_MODERATOR</option>
+                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+              </select>
+              <input name="password" type="password" required minlength="8" placeholder="Temporary strong password" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm"/>
+              <button type="submit" class="mt-1 py-2.5 rounded-full bg-primary text-on-primary text-sm font-semibold hover:bg-primary-container">
+                Create Admin Account
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-primary">Immutable Governance Audit Log</h2>
+              <p class="text-xs text-on-surface-variant">Chronological record of security lockouts, proposal approvals, charter activations, moderations, and admin changes.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="auditLogActionFilter" aria-label="Filter audit logs by action" class="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm">
+                <option value="">All Action Types</option>
+                <option value="PROPOSAL_APPROVED">PROPOSAL_APPROVED</option>
+                <option value="PROPOSAL_REJECTED">PROPOSAL_REJECTED</option>
+                <option value="OFFICIAL_EVENT_PUBLISHED">OFFICIAL_EVENT_PUBLISHED</option>
+                <option value="EVENT_CANCELLED">EVENT_CANCELLED</option>
+                <option value="CHARTER_APPROVED">CHARTER_APPROVED</option>
+                <option value="CHARTER_REVISION_REQUESTED">CHARTER_REVISION_REQUESTED</option>
+                <option value="CHARTER_REJECTED">CHARTER_REJECTED</option>
+                <option value="POST_HIDDEN">POST_HIDDEN</option>
+                <option value="ADMIN_CREATED">ADMIN_CREATED</option>
+                <option value="ADMIN_DEACTIVATED">ADMIN_DEACTIVATED</option>
+                <option value="LOCKOUT">LOCKOUT</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse min-w-[680px]">
+              <thead>
+                <tr class="border-b border-outline-variant/50 text-xs uppercase text-on-surface-variant">
+                  <th class="py-2.5 pr-4">Timestamp</th>
+                  <th class="py-2.5 pr-4">Actor</th>
+                  <th class="py-2.5 pr-4">Action</th>
+                  <th class="py-2.5 pr-4">Target</th>
+                  <th class="py-2.5 pr-4">Details</th>
+                  <th class="py-2.5">IP</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogsTableBody" class="divide-y divide-outline-variant/30"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Shared Modal for Mandatory Feedback / Moderation Rationale / Cancel Reason -->
+  <div id="adminFeedbackModal" class="hidden fixed inset-0 bg-primary-container/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-surface-container-lowest rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="feedbackModalTitle" class="text-lg font-bold text-primary">Provide Feedback</h3>
+      <p id="feedbackModalSubtitle" class="text-xs text-on-surface-variant mt-1 mb-3"></p>
+      <textarea id="feedbackModalInput" rows="4" placeholder="Enter details..." class="w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-secondary"></textarea>
+      <p id="feedbackModalError" class="hidden text-xs text-error font-medium mt-1.5"></p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="cancelFeedbackModal" type="button" class="px-4 py-2 rounded-full bg-surface-container text-on-surface text-sm font-medium">Cancel</button>
+        <button id="confirmFeedbackBtn" type="button" class="px-5 py-2 rounded-full bg-primary text-on-primary text-sm font-semibold">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Toast Notification (wired by api-client.js showToast) -->
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-4 rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-3" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col">
+      <span class="font-title-sm font-semibold" id="toastTitle"></span>
+      <span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span>
+    </div>
+  </div>
+
   <script src="js/api-client.js"></script>
   <script src="js/admin.js"></script>
 </body>
