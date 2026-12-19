@@ -454,11 +454,13 @@ async function setupPortalPage() {
     const amount = Number(document.getElementById("budgetAmount").value);
 
     if (entryType === "EXPENSE" && amount > currentBudgetBalance) {
-      window.alert(
-        "Rejected: The amount you entered is more than the remaining budget! If you are sure about it, check the logs."
+      const proceed = window.confirm(
+        "Warning: This expense exceeds the remaining club budget. Log it with an over-budget warning?"
       );
-      toastMsg("Rejected", "Expense exceeds remaining club budget.", "error");
-      return;
+      if (!proceed) {
+        toastMsg("Cancelled", "Expense entry was not logged.", "info");
+        return;
+      }
     }
 
     try {

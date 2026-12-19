@@ -1,10 +1,14 @@
 """
 [B3-01] Flask app.test_client() E2E Integration Tests (Club / Content / Budget / Rating)
 Owner: Ahmad Magdy (202400517)
-Simple end-to-end HTTP route tests using Flask's test_client().
+End-to-end HTTP route tests using Flask's test_client() plus ClubRepository checks.
 """
 
-from tests.conftest import login_as
+from src.repositories.club_repository import ClubCharterRepository, MembershipRepository
+
+
+def _login_as(client, email, password):
+    return client.post("/api/auth/login", json={"email": email, "password": password})
 
 
 def test_e2e_club_content_budget_and_rating_journey(client):
@@ -15,7 +19,7 @@ def test_e2e_club_content_budget_and_rating_journey(client):
     assert len(clubs) >= 1
 
     # 2. Officer logs in (Ahmad is President of club 1 in seed.sql)
-    assert login_as(client, "s-ahmad.magdy@zewailcity.edu.eg", "Student@1234").status_code == 200
+    assert _login_as(client, "s-ahmad.magdy@zewailcity.edu.eg", "Student@1234").status_code == 200
 
     # Officer updates Mission & Vision + Recruitment (FR-15)
     res_showcase = client.put(
@@ -40,7 +44,7 @@ def test_e2e_club_content_budget_and_rating_journey(client):
     assert res_ann.status_code == 201
     ann_id = res_ann.get_json()["announcement"]["announcementID"]
 
-    # Officer logs a budget expense and an over-budget warning (FR-15 / Bonus)
+    # Officer logs a budget expense and an over-budget warning (FR-13)
     initial_balance = client.get("/api/clubs/1/budget").get_json()["summary"]["budgetBalance"]
 
     res_exp = client.post(
@@ -57,34 +61,32 @@ def test_e2e_club_content_budget_and_rating_journey(client):
             "entryType": "EXPENSE",
             "amount": after_exp_balance + 1000,
             "allocation": "Equipment & Hardware",
-            "note": "Test over-budget",
+            "note": "Test over-budget warning",
         },
     )
-    assert res_over.status_code == 400
-    assert "Rejected" in res_over.get_json()["error"]
-    assert client.get("/api/clubs/1/budget").get_json()["summary"]["budgetBalance"] == after_exp_balance
+    assert res_over.status_code == 201
+    assert res_over.get_json()["budgetWarning"] is True
 
     # Officer cannot rate their own club (403)
     assert client.post("/api/clubs/1/rate", json={"rating": 5}).status_code == 403
 
     # 3. Regular student joins club 1, reads announcements, asks Q&A, and rates the club
     client.post("/api/auth/logout")
-    assert login_as(client, "s-mazen.mohamed@zewailcity.edu.eg", "Student@1234").status_code == 200
+    assert _login_as(client, "s-mazen.mohamed@zewailcity.edu.eg", "Student@1234").status_code == 200
 
-    # Apply to OPEN club 1 -> instant ACTIVE
     res_apply = client.post(
         "/api/clubs/1/apply",
         json={"committeePreference": "Technical", "statement": "Excited to join!"},
     )
-    assert res_apply.status_code in (201, 409)  # 201 if not yet a member, 409 if already seeded
+    assert res_apply.status_code in (201, 409)
 
-    # Enrolled member can view announcements & post Q&A
     assert client.get("/api/clubs/1/announcements").status_code == 200
     res_q = client.post("/api/clubs/1/qa", json={"questionText": "Where is the lab?"})
     assert res_q.status_code == 201
     qa_id = res_q.get_json()["question"]["qaID"]
 
-    # Enrolled non-officer member rates the club -> 200 & reflected in /api/clubs
+    # Invalid rating rejected (400), valid member rating saved (200)
+    assert client.post("/api/clubs/1/rate", json={"rating": 6}).status_code == 400
     res_rate = client.post("/api/clubs/1/rate", json={"rating": 4})
     assert res_rate.status_code == 200
     assert res_rate.get_json()["ratingSum"] >= 4
@@ -95,7 +97,19 @@ def test_e2e_club_content_budget_and_rating_journey(client):
 
     # 4. Officer answers & resolves Q&A, then deletes test announcement
     client.post("/api/auth/logout")
-    assert login_as(client, "s-ahmad.magdy@zewailcity.edu.eg", "Student@1234").status_code == 200
+    assert _login_as(client, "s-ahmad.magdy@zewailcity.edu.eg", "Student@1234").status_code == 200
     assert client.post(f"/api/clubs/1/qa/{qa_id}/answer", json={"answerText": "Room 201."}).status_code == 200
     assert client.patch(f"/api/clubs/1/qa/{qa_id}/resolve", json={"isResolved": True}).status_code == 200
     assert client.delete(f"/api/clubs/1/announcements/{ann_id}").status_code == 200
+
+    # 5. Verify MembershipRepository & ClubCharterRepository read helpers
+    with client.application.app_context():
+        mem_repo = MembershipRepository()
+        assert mem_repo.table_name == "Membership"
+        assert mem_repo.get_student_membership("202400517", 1) is not None
+        assert isinstance(mem_repo.list_pending_queue(1), list)
+
+        charter_repo = ClubCharterRepository()
+        assert charter_repo.table_name == "ClubCharterRequest"
+        assert isinstance(charter_repo.is_name_available("Unique Future Club"), bool)
+        assert isinstance(charter_repo.list_by_founder("202400517"), list)
