@@ -27,7 +27,8 @@ def add_budget_entry(club_id):
             treasurer_id=session.get("studentID"),
             entry_type=data.get("entryType"),
             amount=data.get("amount"),
-            description=data.get("description"),
+            allocation=data.get("allocation") or data.get("description"),
+            note=data.get("note"),
             entry_date=data.get("entryDate"),
         )
     except ValueError as e:

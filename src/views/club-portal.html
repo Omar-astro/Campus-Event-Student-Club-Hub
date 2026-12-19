@@ -190,18 +190,19 @@
                 </select>
                 <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetAmount" type="number" step="0.01" min="0.01" placeholder="Amount (EGP)" required=""/>
               </div>
+              <select class="w-full h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetCategorySelect" required="">
+                <option value="">Select allocation...</option>
+                <option value="Event Supplies">Event Supplies</option>
+                <option value="Equipment & Hardware">Equipment &amp; Hardware</option>
+                <option value="Marketing & Printing">Marketing &amp; Printing</option>
+                <option value="Food & Refreshments">Food &amp; Refreshments</option>
+                <option value="Guest Speaker">Guest Speaker</option>
+                <option value="Venue & Logistics">Venue &amp; Logistics</option>
+                <option value="Sponsorship / Grant">Sponsorship / Grant</option>
+                <option value="Other">Other</option>
+              </select>
               <div class="flex gap-space-sm">
-                <select class="flex-1 h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetCategorySelect" required="">
-                  <option value="">Select allocation / item...</option>
-                  <option value="Event Supplies">Event Supplies</option>
-                  <option value="Equipment & Hardware">Equipment &amp; Hardware</option>
-                  <option value="Marketing & Printing">Marketing &amp; Printing</option>
-                  <option value="Food & Refreshments">Food &amp; Refreshments</option>
-                  <option value="Guest Speaker">Guest Speaker</option>
-                  <option value="Venue & Logistics">Venue &amp; Logistics</option>
-                  <option value="Sponsorship / Grant">Sponsorship / Grant</option>
-                  <option value="Other">Other</option>
-                </select>
+                <input class="flex-1 h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetNote" type="text" maxlength="300" placeholder="Note (optional)"/>
                 <button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Add</button>
               </div>
             </form>

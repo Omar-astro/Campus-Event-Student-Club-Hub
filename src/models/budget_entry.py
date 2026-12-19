@@ -7,10 +7,18 @@ from src.db import get_db_connection, write_transaction
 STARTING_CLUB_BUDGET = 5000.0
 
 
+def _ensure_budget_columns(conn):
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(BudgetEntry)").fetchall()}
+    if "allocation" not in cols:
+        conn.execute("ALTER TABLE BudgetEntry ADD COLUMN allocation TEXT NOT NULL DEFAULT ''")
+    if "note" not in cols:
+        conn.execute("ALTER TABLE BudgetEntry ADD COLUMN note TEXT DEFAULT ''")
+
+
 class BudgetEntry:
     # Validate budget entry fields
     @staticmethod
-    def validate(entry_type, amount, description, entry_date=None):
+    def validate(entry_type, amount, allocation, note=None, entry_date=None):
         clean_type = (entry_type or "").strip().upper()
         if clean_type == "INCOME":
             clean_type = "ALLOCATION"
@@ -24,9 +32,13 @@ class BudgetEntry:
         if num_amount <= 0:
             raise ValueError("Amount must be greater than 0.")
 
-        clean_desc = (description or "").strip()
-        if not clean_desc or len(clean_desc) > 200:
-            raise ValueError("Description is required and must be 200 characters or less.")
+        clean_alloc = (allocation or "").strip()
+        if not clean_alloc or len(clean_alloc) > 200:
+            raise ValueError("Allocation category is required and must be 200 characters or less.")
+
+        clean_note = (note or "").strip()
+        if len(clean_note) > 300:
+            raise ValueError("Note must be 300 characters or less.")
 
         clean_date = (entry_date or "").strip() or date.today().isoformat()
         try:
@@ -34,29 +46,31 @@ class BudgetEntry:
         except ValueError:
             raise ValueError("entryDate must be a valid date in YYYY-MM-DD format.")
 
-        return clean_type, round(num_amount, 2), clean_desc, clean_date
+        return clean_type, round(num_amount, 2), clean_alloc, clean_note, clean_date
 
     # Add a new budget entry and return updated derived balance
     @staticmethod
-    def add(club_id, treasurer_id, entry_type, amount, description, entry_date=None, override_warning=False):
-        clean_type, num_amount, clean_desc, clean_date = BudgetEntry.validate(
-            entry_type, amount, description, entry_date
+    def add(club_id, treasurer_id, entry_type, amount, description=None, entry_date=None, allocation=None, note=None, override_warning=False):
+        alloc_val = allocation if allocation is not None else description
+        clean_type, num_amount, clean_alloc, clean_note, clean_date = BudgetEntry.validate(
+            entry_type, amount, alloc_val, note, entry_date
         )
 
         current_summary = BudgetEntry.getBalance(club_id)
         budget_warning = clean_type == "EXPENSE" and num_amount > current_summary["budgetBalance"]
 
         with write_transaction() as conn:
+            _ensure_budget_columns(conn)
             club = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
             if club is None:
                 raise LookupError("Club not found.")
 
             cur = conn.execute(
                 """
-                INSERT INTO BudgetEntry (club_id, treasurer_id, entryType, amount, description, entryDate)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO BudgetEntry (club_id, treasurer_id, entryType, amount, allocation, note, description, entryDate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (club_id, treasurer_id, clean_type, num_amount, clean_desc, clean_date),
+                (club_id, treasurer_id, clean_type, num_amount, clean_alloc, clean_note, clean_alloc, clean_date),
             )
             row = conn.execute(
                 """
@@ -95,6 +109,7 @@ class BudgetEntry:
     def listByClub(club_id):
         conn = get_db_connection()
         try:
+            _ensure_budget_columns(conn)
             rows = conn.execute(
                 """
                 SELECT b.*, s.fullName AS treasurerName

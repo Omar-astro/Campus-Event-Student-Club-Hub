@@ -44,17 +44,35 @@ main > :last-child {
   margin-bottom: 0 !important;
 }
 
-/* Mobile 360px+ Responsive Overrides */
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Mobile 360px-430px Responsive Overrides */
 @media (max-width: 480px) {
   .px-margin {
     padding-left: 1rem !important;
     padding-right: 1rem !important;
   }
 
-  img,
-  video,
-  canvas {
+  input,
+  select,
+  textarea {
     max-width: 100%;
+    font-size: 16px;
+  }
+
+  #budgetEntryForm .flex,
+  #clubSettingsSection .flex,
+  #portalQaList .flex {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #clubBudgetSection .grid-cols-3 {
+    grid-template-columns: 1fr;
   }
 
   .modal-card,

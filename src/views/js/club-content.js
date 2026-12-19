@@ -153,7 +153,8 @@ async function loadPortalBudget(clubId) {
         <div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low text-sm gap-2">
           <div>
             <span class="font-semibold ${e.entryType === "EXPENSE" ? "text-error" : "text-secondary"}">${esc(e.entryType)}</span>
-            <span class="ml-2 text-on-surface">${esc(e.description)}</span>
+            <span class="ml-2 text-on-surface font-medium">${esc(e.allocation || e.description)}</span>
+            ${e.note ? `<span class="block text-xs text-on-surface mt-0.5">Note: ${esc(e.note)}</span>` : ""}
             <span class="block text-xs text-on-surface-variant">${esc(e.treasurerName)}</span>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
@@ -414,7 +415,7 @@ async function setupPortalPage() {
     }
   });
 
-  // Add Budget Entry (no date needed; dropdown category)
+  // Add Budget Entry (amount, allocation dropdown, and optional note)
   document.getElementById("budgetEntryForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -423,7 +424,8 @@ async function setupPortalPage() {
         body: JSON.stringify({
           entryType: document.getElementById("budgetEntryType").value,
           amount: document.getElementById("budgetAmount").value,
-          description: document.getElementById("budgetCategorySelect").value,
+          allocation: document.getElementById("budgetCategorySelect").value,
+          note: document.getElementById("budgetNote").value.trim(),
         }),
       });
       const warn = document.getElementById("budgetWarningBanner");
