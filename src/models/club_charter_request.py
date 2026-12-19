@@ -1,10 +1,10 @@
-
 import re
 import sqlite3
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from src.db import get_db_connection, write_transaction
+from src.models.audit_log import AuditLog
 from src.models.event_proposal import ConflictError
 
 VALID_CATEGORIES = ("ENGINEERING", "SCIENCE", "ARTS", "COMMUNITY")
@@ -223,3 +223,118 @@ class ClubCharterRequest:
                 raise ConflictError("This club name was already used by a previous application")
 
         return ClubCharterRequest.getById(charter_id)
+
+    @staticmethod
+    def _load_pending_for_decision(conn, charter_id):
+        row = conn.execute(
+            "SELECT * FROM ClubCharterRequest WHERE charterID = ?", (charter_id,)
+        ).fetchone()
+        if row is None:
+            raise CharterNotFoundError("Charter application not found")
+        if row["status"] != "PENDING":
+            raise ConflictError("Charter application has already been decided")
+        return row
+
+    @staticmethod
+    def approve(charter_id, admin_id, admin_user_id, ip_address=None):
+        """
+        FR-19: approve a PENDING charter. ONE BEGIN IMMEDIATE transaction creates the
+        Club (recruitment CLOSED), makes the founder its ACTIVE President, marks the
+        charter APPROVED and writes the audit entry. Any failure rolls everything
+        back, so a Club can never exist without its President.
+        """
+        with write_transaction() as conn:
+            charter = ClubCharterRequest._load_pending_for_decision(conn, charter_id)
+
+            if conn.execute(
+                "SELECT 1 FROM Club WHERE lower(name) = ?",
+                (charter["proposedClubName"].lower(),),
+            ).fetchone():
+                raise ConflictError("A club with this name already exists")
+
+            try:
+                club_cursor = conn.execute(
+                    """
+                    INSERT INTO Club
+                        (name, category, mission, recruitmentStatus, contactEmail, facultyAdvisorName)
+                    VALUES (?, ?, ?, 'CLOSED', ?, ?)
+                    """,
+                    (charter["proposedClubName"], charter["category"], charter["mission"],
+                     charter["advisorEmail"], charter["advisorName"]),
+                )
+            except sqlite3.IntegrityError:
+                raise ConflictError("A club with this name already exists")
+            club_id = club_cursor.lastrowid
+
+            conn.execute(
+                """
+                INSERT INTO Membership
+                    (student_id, club_id, officerRoleTitle, committeeAssigned, status, joinDate)
+                VALUES (?, ?, 'President', 'Executive Board', 'ACTIVE', datetime('now'))
+                """,
+                (charter["founder_id"], club_id),
+            )
+
+            conn.execute(
+                "UPDATE ClubCharterRequest SET status = 'APPROVED', admin_id = ? WHERE charterID = ?",
+                (admin_id, charter_id),
+            )
+
+            AuditLog.record(
+                admin_user_id,
+                "CHARTER_APPROVED",
+                f"Club:{club_id}",
+                details=f"Approved charter {charter_id} for '{charter['proposedClubName']}'",
+                ip_address=ip_address,
+                conn=conn,
+            )
+
+            club = {
+                "clubID": club_id,
+                "name": charter["proposedClubName"],
+                "category": charter["category"],
+                "recruitmentStatus": "CLOSED",
+                "presidentID": charter["founder_id"],
+            }
+
+        return {"charter": ClubCharterRequest.getById(charter_id), "club": club}
+
+    @staticmethod
+    def _decide_with_feedback(charter_id, admin_id, admin_user_id, feedback,
+                              new_status, action_type, ip_address):
+        feedback = ClubCharterRequest._text(feedback, "Feedback", 2000)
+        with write_transaction() as conn:
+            ClubCharterRequest._load_pending_for_decision(conn, charter_id)
+            conn.execute(
+                """
+                UPDATE ClubCharterRequest
+                SET status = ?, admin_id = ?, feedbackNotes = ?
+                WHERE charterID = ?
+                """,
+                (new_status, admin_id, feedback, charter_id),
+            )
+            AuditLog.record(
+                admin_user_id,
+                action_type,
+                f"Charter:{charter_id}",
+                details=feedback,
+                ip_address=ip_address,
+                conn=conn,
+            )
+        return ClubCharterRequest.getById(charter_id)
+
+    @staticmethod
+    def requestRevision(charter_id, admin_id, admin_user_id, feedback, ip_address=None):
+        """FR-19: ask the founder to revise a PENDING charter (feedback mandatory)."""
+        return ClubCharterRequest._decide_with_feedback(
+            charter_id, admin_id, admin_user_id, feedback,
+            "REVISION_REQUESTED", "CHARTER_REVISION_REQUESTED", ip_address,
+        )
+
+    @staticmethod
+    def reject(charter_id, admin_id, admin_user_id, feedback, ip_address=None):
+        """FR-19: reject a PENDING charter (feedback mandatory)."""
+        return ClubCharterRequest._decide_with_feedback(
+            charter_id, admin_id, admin_user_id, feedback,
+            "REJECTED", "CHARTER_REJECTED", ip_address,
+        )

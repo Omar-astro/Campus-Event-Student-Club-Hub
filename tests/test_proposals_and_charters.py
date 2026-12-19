@@ -1,4 +1,3 @@
-
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -6,7 +5,9 @@ import pytest
 from src.controllers.charter_controller import charter_bp
 from src.controllers.proposal_controller import proposal_bp
 from src.db import get_db_connection
-from src.models.club_charter_request import ClubCharterRequest
+from src.models import audit_log as audit_log_module
+from src.models.audit_log import AuditLog
+from src.models.club_charter_request import CharterNotFoundError, ClubCharterRequest
 from src.models.event_proposal import ConflictError, EventProposal, VenueConflictError
 from src.models.venue import Venue
 
@@ -385,7 +386,7 @@ def test_resubmit_keeping_the_same_name_is_allowed(api):
 
 
 def test_resubmit_only_allowed_for_revision_requested_charters(api):
-    charter_id = _submit_charter(api) 
+    charter_id = _submit_charter(api)  
     assert api.put(f"/api/charters/{charter_id}", json=_charter()).status_code == 409
 
 
@@ -408,7 +409,7 @@ def test_resubmit_validates_payload_and_rejects_taken_names(api):
     assert api.put(f"/api/charters/{charter_id}",
                    json=_charter(advisorEmail="x@gmail.com")).status_code == 400
     assert api.put(f"/api/charters/{charter_id}",
-                   json=_charter(proposedClubName="AI Club")).status_code == 409  
+                   json=_charter(proposedClubName="AI Club")).status_code == 409 
 
     _login(api, OFFICER_CLUB2)
     api.post("/api/charters", json=_charter(proposedClubName="Debate Union"))
@@ -429,3 +430,163 @@ def test_reusing_a_rejected_applications_name_returns_409_not_500(api):
             conn.close()
     _login(api, OFFICER_CLUB2)
     assert api.post("/api/charters", json=_charter()).status_code == 409
+
+@pytest.fixture
+def charter_audit(monkeypatch):
+    """Make sure the CHARTER_* audit actions are accepted (they ship with P5-31)."""
+    monkeypatch.setattr(
+        audit_log_module, "SUPPORTED_ACTION_TYPES",
+        set(audit_log_module.SUPPORTED_ACTION_TYPES)
+        | {"CHARTER_APPROVED", "CHARTER_REVISION_REQUESTED", "CHARTER_REJECTED"},
+    )
+
+def _admin(app):
+    with app.app_context():
+        conn = get_db_connection()
+        try:
+            row = conn.execute("SELECT adminID, userID FROM WebsiteAdmin LIMIT 1").fetchone()
+            return row["adminID"], row["userID"]
+        finally:
+            conn.close()
+
+def _rows(app, sql, params=()):
+    with app.app_context():
+        conn = get_db_connection()
+        try:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+        finally:
+            conn.close()
+
+def test_approve_creates_club_president_and_audit_atomically(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+
+    with api.application.app_context():
+        result = ClubCharterRequest.approve(charter_id, admin_id, admin_user, "10.0.0.1")
+    club_id = result["club"]["clubID"]
+
+    assert result["charter"]["status"] == "APPROVED"
+    club = _rows(api.application, "SELECT * FROM Club WHERE clubID = ?", (club_id,))[0]
+    assert club["name"] == "Chess Society" and club["recruitmentStatus"] == "CLOSED"
+    assert club["facultyAdvisorName"] == "Dr. Salma Hassan"
+    assert club["contactEmail"] == "salma.hassan@zewailcity.edu.eg"
+
+    member = _rows(api.application, "SELECT * FROM Membership WHERE club_id = ?", (club_id,))
+    assert len(member) == 1
+    assert member[0]["student_id"] == PLAIN_STUDENT[0]
+    assert (member[0]["officerRoleTitle"], member[0]["committeeAssigned"], member[0]["status"]) == (
+        "President", "Executive Board", "ACTIVE")
+
+    audit = _rows(api.application, "SELECT * FROM AuditLog WHERE actionType = 'CHARTER_APPROVED'")
+    assert audit and audit[-1]["targetEntity"] == f"Club:{club_id}" and audit[-1]["user_id"] == admin_user
+
+    assert api.get(f"/api/clubs/{club_id}/proposals").status_code == 200
+
+
+def test_approve_rolls_back_everything_if_any_step_fails(api, charter_audit, monkeypatch):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("audit store down")
+
+    monkeypatch.setattr(AuditLog, "record", boom)
+    with api.application.app_context():
+        with pytest.raises(RuntimeError):
+            ClubCharterRequest.approve(charter_id, admin_id, admin_user)
+
+    assert _rows(api.application, "SELECT 1 FROM Club WHERE name = 'Chess Society'") == []
+    assert _rows(api.application,
+                 "SELECT 1 FROM Membership WHERE student_id = ? AND officerRoleTitle = 'President'",
+                 (PLAIN_STUDENT[0],)) == []
+    status = _rows(api.application, "SELECT status FROM ClubCharterRequest WHERE charterID = ?", (charter_id,))
+    assert status[0]["status"] == "PENDING"  
+
+
+def test_approve_is_single_use_and_checks_existence(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+    with api.application.app_context():
+        ClubCharterRequest.approve(charter_id, admin_id, admin_user)
+        with pytest.raises(ConflictError):
+            ClubCharterRequest.approve(charter_id, admin_id, admin_user)
+        with pytest.raises(CharterNotFoundError):
+            ClubCharterRequest.approve(9999, admin_id, admin_user)
+
+
+def test_approve_fails_if_the_name_was_taken_after_submission(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+    with api.application.app_context():
+        conn = get_db_connection()
+        try:
+            conn.execute("INSERT INTO Club (name, category, mission) VALUES ('chess society', 'ARTS', 'x')")
+            conn.commit()
+        finally:
+            conn.close()
+        with pytest.raises(ConflictError):
+            ClubCharterRequest.approve(charter_id, admin_id, admin_user)
+
+    assert _rows(api.application, "SELECT status FROM ClubCharterRequest WHERE charterID = ?",
+                 (charter_id,))[0]["status"] == "PENDING"
+    assert _rows(api.application, "SELECT 1 FROM Membership WHERE officerRoleTitle = 'President' "
+                 "AND student_id = ? AND club_id > 4", (PLAIN_STUDENT[0],)) == []
+
+
+def test_concurrent_approvals_create_exactly_one_club(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+    app = api.application
+
+    def attempt(_):
+        with app.app_context():
+            try:
+                ClubCharterRequest.approve(charter_id, admin_id, admin_user)
+                return "OK"
+            except ConflictError:
+                return "CONFLICT"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(attempt, range(8)))
+
+    assert results.count("OK") == 1 and results.count("CONFLICT") == 7
+    assert len(_rows(app, "SELECT 1 FROM Club WHERE name = 'Chess Society'")) == 1
+    assert len(_rows(app, "SELECT 1 FROM Membership m JOIN Club c ON c.clubID = m.club_id "
+                          "WHERE c.name = 'Chess Society'")) == 1
+
+
+def test_request_revision_then_founder_resubmits_end_to_end(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+    with api.application.app_context():
+        with pytest.raises(ValueError):
+            ClubCharterRequest.requestRevision(charter_id, admin_id, admin_user, "   ")
+        revised = ClubCharterRequest.requestRevision(
+            charter_id, admin_id, admin_user, "Please attach the signed constitution.")
+    assert revised["status"] == "REVISION_REQUESTED" and revised["admin_id"] == admin_id
+    assert "signed constitution" in revised["feedbackNotes"]
+    assert _rows(api.application, "SELECT 1 FROM AuditLog WHERE actionType = 'CHARTER_REVISION_REQUESTED'")
+
+    mine = api.get("/api/charters/mine").get_json()["charters"][0]
+    assert mine["status"] == "REVISION_REQUESTED"
+    assert api.put(f"/api/charters/{charter_id}", json=_charter(mission="Signed version.")).status_code == 200
+    assert api.get("/api/charters/mine").get_json()["charters"][0]["status"] == "PENDING"
+
+
+def test_reject_requires_feedback_and_blocks_further_decisions(api, charter_audit):
+    charter_id = _submit_charter(api)
+    admin_id, admin_user = _admin(api.application)
+    with api.application.app_context():
+        with pytest.raises(ValueError):
+            ClubCharterRequest.reject(charter_id, admin_id, admin_user, "")
+        rejected = ClubCharterRequest.reject(charter_id, admin_id, admin_user, "Duplicates an existing society.")
+        assert rejected["status"] == "REJECTED"
+        for decide in (
+            lambda: ClubCharterRequest.approve(charter_id, admin_id, admin_user),
+            lambda: ClubCharterRequest.requestRevision(charter_id, admin_id, admin_user, "x"),
+            lambda: ClubCharterRequest.reject(charter_id, admin_id, admin_user, "x"),
+        ):
+            with pytest.raises(ConflictError):
+                decide()
+    assert _rows(api.application, "SELECT 1 FROM AuditLog WHERE actionType = 'CHARTER_REJECTED'")
+    assert _rows(api.application, "SELECT 1 FROM Club WHERE name = 'Chess Society'") == []
