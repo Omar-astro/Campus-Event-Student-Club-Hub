@@ -1,8 +1,9 @@
+import html
 import os
-from flask import Flask, jsonify, send_from_directory
+
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
-
 from src.config import get_config
 import src.controllers as controllers
 from src.db import DatabaseError, get_db_connection, init_db
@@ -10,7 +11,8 @@ from src.db import DatabaseError, get_db_connection, init_db
 
 def _ensure_upload_directories(upload_folder: str) -> None:
     os.makedirs(upload_folder, exist_ok=True)
-    os.makedirs(os.path.join(upload_folder, "avatars"), exist_ok=True)
+    for subdir in ("avatars", "banners", "posters"):
+        os.makedirs(os.path.join(upload_folder, subdir), exist_ok=True)
 
 
 def _ensure_database_initialized(app: Flask) -> None:
@@ -35,21 +37,43 @@ def _ensure_database_initialized(app: Flask) -> None:
 
 
 def _register_error_handlers(app: Flask) -> None:
+    
+    def _wants_json() -> bool:
+        if request.path.startswith("/api/"):
+            return True
+        return (
+            request.accept_mimetypes["application/json"]
+            > request.accept_mimetypes["text/html"]
+        )
+
+    def _error_response(message: str, status_code: int):
+        if _wants_json():
+            return jsonify({"error": message}), status_code
+        safe_msg = html.escape(message)
+        page = (
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            f"<title>Error {status_code} — Zewail Pulse</title></head>"
+            "<body style='font-family:system-ui,sans-serif;max-width:560px;margin:4rem auto;padding:1.5rem;'>"
+            f"<h1>Error {status_code}</h1><p>{safe_msg}</p>"
+            "<p><a href='/'>Return to Zewail Pulse</a></p></body></html>"
+        )
+        return page, status_code, {"Content-Type": "text/html; charset=utf-8"}
+
     @app.errorhandler(DatabaseError)
     def handle_database_error(_err: DatabaseError):
-        return jsonify({"error": "A database error occurred. Please try again."}), 500
+        return _error_response("A database error occurred. Please try again.", 500)
 
     @app.errorhandler(413)
     def handle_payload_too_large(_err):
-        return jsonify({"error": "Uploaded file exceeds the maximum allowed size."}), 413
+        return _error_response("Uploaded file exceeds the maximum allowed size.", 413)
 
     @app.errorhandler(HTTPException)
     def handle_http_exception(err: HTTPException):
-        return jsonify({"error": err.description or err.name}), err.code or 500
+        return _error_response(err.description or err.name, err.code or 500)
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(_err: Exception):
-        return jsonify({"error": "An unexpected internal error occurred."}), 500
+        return _error_response("An unexpected internal error occurred.", 500)
 
 
 def _start_scheduler_if_enabled(app: Flask) -> None:
@@ -125,22 +149,16 @@ def create_app(config_class=None) -> Flask:
 
 if __name__ == "__main__":
     application = create_app()
-    application.run(host="127.0.0.1", port=5000, debug=application.config.get("DEBUG", False))
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "5000"))
+    application.run(
+        host=host,
+        port=port,
+        debug=application.config.get("DEBUG", False),
+    )
 
 # =========================================================================
-# [P5-03] Phase 5 App Core Updates (Omar Ashraf — feature/p5-admin-governance-devops)
-# What needs to be updated here:
-# 1. Create /uploads/banners (and /uploads/posters) in _ensure_upload_directories() for FR-15.
-# 2. Ensure NFR-4 styled error response for HTML requests vs JSON API requests (0 stack traces).
-# 3. Support HOST/PORT env vars & Gunicorn WSGI entrypoint (`src.app:create_app()`).
-#
 # [B1A-01 / B1B-01] BONUS 1A & 1B Slot (Dedicated Branch: bonus/blueprints-app-factory):
-# 1. Refactor create_app(config_name=None) to accept string env names
-#    ("development", "testing", "production") cleanly via get_config(config_name).
-# 2. Move /api/health, /uploads/<filename>, and / static routes into a dedicated
-#    system_bp Blueprint so app.py contains zero inline route handlers (Bonus 1A).
-# 3. Initialize CORS, DatabaseManager, NotificationAdapter, and APScheduler lazily
-#    via src/extensions.py with zero global mutable state (Bonus 1B).
 # =========================================================================
 
 
