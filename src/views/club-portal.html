@@ -153,10 +153,39 @@
             <div class="flex flex-col gap-space-xs" id="budgetEntriesList"></div>
           </div>
 
-          <!-- =========================================================================
-          [P5-15] Remaining Phase 5 Club Portal Slots (FR-14 Q&A, FR-15 Settings, FR-16 Link)
-          Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-          ========================================================================= -->
+          <!-- [P5-15] 3. Q&A Officer Response Queue (FR-14) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="officerQaSection">
+            <h2 class="font-headline-lg font-bold text-primary">Q&amp;A Officer Queue (FR-14)</h2>
+            <div class="flex flex-col gap-space-sm" id="officerQaList"></div>
+          </div>
+
+          <!-- [P5-15] 4. Showcase Branding & Recruitment Settings (FR-15) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubSettingsSection">
+            <h2 class="font-headline-lg font-bold text-primary">Branding &amp; Recruitment Settings (FR-15)</h2>
+
+            <form class="flex flex-col gap-space-sm" id="clubContactSettingsForm">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsSchedule" type="text" placeholder="Meeting Schedule"/>
+                <input class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="settingsContact" type="email" placeholder="Contact Email"/>
+              </div>
+              <button class="self-start px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Save Schedule &amp; Contact</button>
+            </form>
+
+            <form class="flex flex-wrap items-center gap-space-sm pt-space-sm border-t border-surface-container" id="clubBannerForm">
+              <input accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="text-sm" id="bannerFileInput" type="file" required=""/>
+              <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Upload Banner (&lt;2MB)</button>
+            </form>
+
+            <div class="flex items-center gap-space-sm pt-space-sm border-t border-surface-container">
+              <label class="font-label-sm font-semibold" for="recruitmentSelect">Recruitment Policy:</label>
+              <select class="h-10 px-space-sm bg-surface-container-low rounded-lg" id="recruitmentSelect">
+                <option value="OPEN">OPEN (Instant Join)</option>
+                <option value="BY_APPLICATION">BY_APPLICATION (Review Queue)</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+              <button class="px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-bold" id="saveRecruitmentBtn" type="button">Update Status</button>
+            </div>
+          </div>
         </section>
 
         <aside class="lg:col-span-5 flex flex-col gap-space-lg">

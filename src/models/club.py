@@ -1,8 +1,12 @@
 
+import io
+from PIL import Image, UnidentifiedImageError
 from src.db import get_db_connection, write_transaction
 
 
 VALID_CATEGORIES = ("ENGINEERING", "SCIENCE", "ARTS", "COMMUNITY")
+VALID_RECRUITMENT = ("OPEN", "BY_APPLICATION", "CLOSED")
+MAX_BANNER_BYTES = 2 * 1024 * 1024  # 2 MB
 
 class Club:
 
@@ -166,9 +170,61 @@ class Club:
 
         return Club.getById(club_id)
 
-# =========================================================================
-# [P5-10] Phase 5 Club Model Extensions (FR-15 remaining)
-# Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-# 3. setRecruitment(club_id, status)
-# 4. validateBanner(file_storage) & updateBanner(club_id, banner_path)
-# =========================================================================
+    # [P5-10] FR-15: Toggle club recruitment status
+    @staticmethod
+    def setRecruitment(club_id, status):
+        clean_status = (status or "").strip().upper()
+        if clean_status not in VALID_RECRUITMENT:
+            raise ValueError("recruitmentStatus must be OPEN, BY_APPLICATION, or CLOSED.")
+
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                "UPDATE Club SET recruitmentStatus = ? WHERE clubID = ?",
+                (clean_status, club_id),
+            )
+
+        return Club.getById(club_id)
+
+    # [P5-10] FR-15: Validate uploaded banner (< 2MB PNG/JPG) & save path
+    @staticmethod
+    def validateBanner(file_storage):
+        if file_storage is None or not file_storage.filename:
+            raise ValueError("Banner image file is required.")
+
+        raw_bytes = file_storage.read()
+        file_storage.seek(0)
+
+        if not raw_bytes:
+            raise ValueError("Uploaded file is empty.")
+        if len(raw_bytes) > MAX_BANNER_BYTES:
+            raise ValueError("Banner image must be smaller than 2 MB.")
+
+        try:
+            img = Image.open(io.BytesIO(raw_bytes))
+            img.verify()
+            fmt = (img.format or "").upper()
+        except (UnidentifiedImageError, Exception):
+            raise ValueError("Invalid image file. Only PNG and JPG are allowed.")
+
+        if fmt not in ("PNG", "JPEG"):
+            raise ValueError("Only PNG and JPG images are allowed.")
+
+        return "png" if fmt == "PNG" else "jpg"
+
+    @staticmethod
+    def updateBanner(club_id, banner_path):
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                "UPDATE Club SET bannerImage = ? WHERE clubID = ?",
+                (banner_path, club_id),
+            )
+
+        return Club.getById(club_id)

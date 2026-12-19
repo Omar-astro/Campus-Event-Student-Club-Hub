@@ -1,4 +1,6 @@
-from flask import Blueprint, jsonify, request, session
+import os
+import time
+from flask import Blueprint, current_app, jsonify, request, session
 from src.controllers.auth_controller import require_club_officer
 from src.models.club import Club, VALID_CATEGORIES
 from src.models.membership import Membership
@@ -61,6 +63,52 @@ def update_club_showcase(club_id: int):
         return jsonify({"error": str(e)}), 404
 
     return jsonify({"message": "Club mission & vision updated.", "club": updated}), 200
+
+
+@club_bp.route("/<int:club_id>/banner", methods=["POST"])
+@require_club_officer
+def upload_club_banner(club_id: int):
+    file_obj = request.files.get("banner")
+    try:
+        ext = Club.validateBanner(file_obj)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+    upload_root = current_app.config.get("UPLOAD_FOLDER", "uploads")
+    banners_dir = os.path.join(upload_root, "banners")
+    os.makedirs(banners_dir, exist_ok=True)
+
+    filename = f"club_{club_id}_{int(time.time())}.{ext}"
+    file_obj.save(os.path.join(banners_dir, filename))
+
+    banner_url = f"/uploads/banners/{filename}"
+    try:
+        updated = Club.updateBanner(club_id, banner_url)
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({
+        "message": "Banner uploaded.",
+        "bannerImage": banner_url,
+        "club": updated,
+    }), 200
+
+
+@club_bp.route("/<int:club_id>/recruitment", methods=["PATCH"])
+@require_club_officer
+def toggle_club_recruitment(club_id: int):
+    data = request.get_json(silent=True) or {}
+    try:
+        updated = Club.setRecruitment(club_id, data.get("recruitmentStatus"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({
+        "message": f"Recruitment status set to {updated['recruitmentStatus']}.",
+        "club": updated,
+    }), 200
 
 # =========================================================================
 # [P5-13] Phase 5 Club Branding & Recruitment Endpoints (FR-15)

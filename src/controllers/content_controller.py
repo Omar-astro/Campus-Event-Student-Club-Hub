@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request, session
 from src.controllers.auth_controller import require_club_officer, require_student
 from src.models.announcement import Announcement
 from src.models.membership import Membership
+from src.models.question_answer import QuestionAnswer
 
 content_bp = Blueprint("content", __name__, url_prefix="/api")
 
@@ -72,4 +73,66 @@ def delete_announcement(club_id, announcement_id):
 
     return jsonify({"message": "Announcement deleted."}), 200
 
-# FR-14 Q&A endpoints (/clubs/<club_id>/qa...) will be added here next.
+# ----------------------------------------------------------------------------
+# FR-14: Public Club Q&A Forum
+# ----------------------------------------------------------------------------
+@content_bp.route("/clubs/<int:club_id>/qa", methods=["GET"])
+def list_club_qa(club_id):
+    resolved_param = request.args.get("resolved")
+    resolved_filter = None
+    if resolved_param is not None:
+        val = resolved_param.strip().lower()
+        if val in ("true", "1", "yes"):
+            resolved_filter = True
+        elif val in ("false", "0", "no"):
+            resolved_filter = False
+
+    threads = QuestionAnswer.listByClub(
+        club_id=club_id,
+        include_hidden=False,
+        resolved_filter=resolved_filter,
+    )
+    return jsonify({"questions": threads, "count": len(threads)}), 200
+
+
+@content_bp.route("/clubs/<int:club_id>/qa", methods=["POST"])
+@require_student
+def ask_question(club_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        thread = QuestionAnswer.ask(club_id, session.get("studentID"), data.get("questionText"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({"message": "Question posted.", "question": thread}), 201
+
+
+@content_bp.route("/clubs/<int:club_id>/qa/<int:qa_id>/answer", methods=["POST"])
+@require_club_officer
+def answer_question(club_id, qa_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        thread = QuestionAnswer.answer(qa_id, club_id, session.get("studentID"), data.get("answerText"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({"message": "Answer posted.", "question": thread}), 200
+
+
+@content_bp.route("/clubs/<int:club_id>/qa/<int:qa_id>/resolve", methods=["PATCH"])
+@require_club_officer
+def resolve_question(club_id, qa_id):
+    data = request.get_json(silent=True) or {}
+    is_resolved = bool(data.get("isResolved", True))
+    try:
+        thread = QuestionAnswer.resolve(qa_id, club_id, is_resolved=is_resolved)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({"message": "Q&A status updated.", "question": thread}), 200

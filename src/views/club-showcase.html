@@ -55,9 +55,9 @@
   </header>
 
   <main class="w-full pt-20 flex-1">
-    <section class="w-full bg-primary-container text-on-primary py-space-xl px-margin">
-      <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
-        <div>
+    <section class="w-full bg-primary-container text-on-primary py-space-xl px-margin bg-cover bg-center relative" id="showcaseHeroSection">
+      <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg relative z-10">
+        <div class="bg-primary/70 backdrop-blur-sm p-space-md rounded-xl">
           <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="showcaseRecruitmentBadge"></span>
           <h1 class="font-display-sm font-bold mt-2" id="showcaseClubName"></h1>
           <p class="font-body-md text-primary-fixed-dim mt-1" id="showcaseCategory"></p>
@@ -77,10 +77,26 @@
           <p class="font-body-md text-on-surface-variant mt-2" id="showcaseVision"></p>
         </section>
 
-        <!-- =========================================================================
-        [P5-14] Remaining Phase 5 Showcase Slots (FR-14 Q&A, FR-15 Banner)
-        Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-        ========================================================================= -->
+        <!-- [P5-14] FR-14 Interactive Public Q&A Forum -->
+        <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md" id="showcaseQaSection">
+          <div class="flex flex-wrap items-center justify-between gap-space-sm">
+            <h2 class="font-headline-lg font-bold text-primary">Public Q&amp;A Forum (FR-14)</h2>
+            <div class="flex items-center gap-2" id="qaFilterTabs">
+              <button class="qa-tab px-3 py-1 rounded-full text-xs font-semibold bg-primary text-on-primary" data-resolved="false" type="button">Active</button>
+              <button class="qa-tab px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant" data-resolved="true" type="button">Resolved</button>
+            </div>
+          </div>
+
+          <form class="flex flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="askQuestionForm">
+            <label class="font-label-sm font-semibold" for="questionTextInput">Ask this club a question</label>
+            <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="questionTextInput" rows="2" placeholder="Ask about meetings, committees, or upcoming events..." required=""></textarea>
+            <div class="flex justify-end">
+              <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Post Question</button>
+            </div>
+          </form>
+
+          <div class="flex flex-col gap-space-sm" id="showcaseQaList"></div>
+        </section>
       </div>
       <aside class="lg:col-span-4 flex flex-col gap-space-lg">
         <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
