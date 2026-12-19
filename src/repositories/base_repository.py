@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 from src.db import DatabaseError, get_db_connection, write_transaction
+from src.patterns.db_manager import DatabaseManager
 
 
 class RepositoryError(Exception):
@@ -27,7 +28,7 @@ class BaseRepository(ABC):
     """Abstract base repository encapsulating SQLite access and BEGIN IMMEDIATE transactions."""
 
     def __init__(self, db_manager: Any = None) -> None:
-        self.db_manager = db_manager
+        self.db_manager = db_manager or DatabaseManager.get_instance()
 
     @property
     @abstractmethod

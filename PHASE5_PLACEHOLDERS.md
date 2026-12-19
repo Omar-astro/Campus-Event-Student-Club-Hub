@@ -114,9 +114,9 @@
 
 ### Bonus 1D: Singleton, Adapter & Strategy Design Patterns (+0.5 Grade — Need >= 2)
 - **Dedicated Branch:** `bonus/design-patterns`
-- **B1D-00** — [src/patterns/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/__init__.py) — Patterns package exports.
-- **B1D-01** — [src/patterns/db_manager.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/db_manager.py) — **Singleton Pattern**: Thread-safe `DatabaseManager` managing SQLite connection policy & `BEGIN IMMEDIATE` transactions.
-- **B1D-02** — [src/patterns/notification_adapter.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/notification_adapter.py) — **Adapter Pattern**: `NotificationAdapter` interface with `SMTPNotificationAdapter` & `MockNotificationAdapter` injected into `EmailService`.
+- **B1D-00** — [src/patterns/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/__init__.py) — Patterns package exports. (`✅`)
+- **B1D-01** — [src/patterns/db_manager.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/db_manager.py) — **Singleton Pattern**: Thread-safe `DatabaseManager` managing SQLite connection policy & `BEGIN IMMEDIATE` transactions. (`✅`)
+- **B1D-02** — [src/patterns/notification_adapter.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/notification_adapter.py) — **Adapter Pattern**: `NotificationAdapter` interface with `SMTPNotificationAdapter` & `MockNotificationAdapter` injected into `EmailService`. (`✅`)
 - **B1D-03** — [src/patterns/strategies.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/patterns/strategies.py) — **Strategy Pattern**: Interchangeable `VenueSlotStrategy` (FR-16) and `EventRecommendationStrategy` (`MajorMatchStrategy`, `ClubAffinityStrategy`, `PopularityStrategy`).
 
 ---
@@ -133,7 +133,7 @@
 | **FR-22** | **Post-Event Attendee Ratings & Feedback Reviews** | Checked-in / registered attendees submit a single 1–5 star rating & review (<= 500 chars); event showcases dynamically derive average rating & star distribution. | Ahmad |
 | **FR-23** | **Edit & Resubmit Event Proposals** | Officers edit a `PENDING` proposal or edit & resubmit a `REJECTED`/`WITHDRAWN` proposal in place (`proposals.html`), re-running the venue conflict check with `exclude_proposal_id`, resetting status to `PENDING`, and clearing stale admin feedback without retyping from scratch. *(Mirrors Abdelrahman's `ClubCharterRequest.resubmit()`!)* | Abdelrahman |
 | **FR-24** | **Club Budget Category Analytics & Low-Balance Threshold Alerts** | Extends FR-13 `BudgetEntry` with spending categories (`Equipment`, `Catering`, `Venue`, `Marketing`, `Operations`, `Other`) and a treasurer-configured minimum balance warning threshold. | Ahmad |
-| **FR-25** | **Personalized Event Recommendations (Strategy-Powered)** | Dashboard "Recommended For You" widget backed directly by Bonus 1D's **Strategy Pattern** (`MajorMatchStrategy`, `ClubAffinityStrategy`, `PopularityStrategy`), switchable at runtime via query param. | Omar |
+| **FR-25** | **Personalized Event Recommendations (Strategy-Powered)** | Dashboard "Recommended For You" widget backed directly by Bonus 1D's **Strategy Pattern** (`MajorMatchStrategy`, `ClubAffinityStrategy`, `PopularityStrategy`), switchable at runtime via query param. | Omar (`✅`) |
 
 > *Want to swap any of FR-21..FR-25 for another idea (e.g., Club Event Gallery, Student Activity Transcript PDF, Recurring Events, Event Co-Hosting, or Tag Subscriptions)? Just replace the row above and update `B2-01`..`B2-06` before coding!*
 
@@ -143,14 +143,14 @@
 - **B2-03** — [src/controllers/evolution_controller.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/controllers/evolution_controller.py) — `evolution_bp` endpoints for FR-21..FR-25.
 - **B2-04** — [src/views/js/evolution.js](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/views/js/evolution.js) + comment slots in `event-details.html`, `proposals.html`, `dashboard.html`, `club-portal.html` — Frontend UI wiring for FR-21..FR-25.
 - **B2-05** — [tests/test_bonus_req_evolution.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/tests/test_bonus_req_evolution.py) — 10 automated pytest tests (exceeding the >= 4 requirement) covering FR-21..FR-25.
-- **B2-06** — [docs/Bonus_SRS_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_SRS_v2_Template.md) & [docs/Bonus_Design_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_Design_v2_Template.md) — Templates for `CSAI203_SRS_v2_Team17_202400725.pdf` & `CSAI203_Design_v2_Team17_202400725.pdf`.
+- **B2-06** — [docs/Bonus_SRS_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_SRS_v2_Template.md) & [docs/Bonus_Design_v2_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_Design_v2_Template.md) — Templates for `CSAI203_SRS_v2_Team17_202400725.pdf` & `CSAI203_Design_v2_Team17_202400725.pdf` (`B2-06b✅`).
 
 ---
 
 ### Bonus 3: Flask `app.test_client()` Integration Suite & >= 80% Coverage (+1.0 Grade)
 - **Dedicated Branch:** `bonus/integration-coverage`
 - **B3-01** — [tests/test_integration_e2e.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/tests/test_integration_e2e.py) — End-to-end multi-step HTTP route integration journeys via `app.test_client()`.
-- **B3-02** — [.coveragerc](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/.coveragerc) & [.github/workflows/ci.yml](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/.github/workflows/ci.yml) — Configure `pytest --cov=src/controllers --cov=src/repositories --cov-fail-under=80` in GitHub Actions and capture screenshot evidence for the Bonus Report.
+- **B3-02** — [.coveragerc](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/.coveragerc) & [.github/workflows/ci.yml](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/.github/workflows/ci.yml) — Configure `pytest --cov=src/controllers --cov=src/repositories --cov-fail-under=80` in GitHub Actions and capture screenshot evidence for the Bonus Report. (`✅`)
 
 ### Bonus Submission Report (Required If Claiming ANY Bonus Item)
 - **B0-01** — [docs/Bonus_Report_Template.md](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/docs/Bonus_Report_Template.md) — Standalone Bonus Report (`CSAI203_BonusReport_Team17_202400725.pdf`) for `CSAI203_Bonus_Team17_202400725.zip`.
@@ -167,9 +167,9 @@
 - **Bonus Branches & Ownership:**
   - `bonus/blueprints-app-factory`: **1A** (`B1A-01✅`) & **1B** (`B1B-01✅` `src/extensions.py` + `create_app(config_name)`).
   - `bonus/repository-pattern`: `B1C-01✅` (`BaseRepository`) & `B1C-02✅` (`identity_repository.py`).
-  - `bonus/design-patterns`: `B1D-01` (Singleton `DatabaseManager`) & `B1D-02` (Adapter `NotificationAdapter`).
-  - `bonus/req-evolution`: Proposed **FR-25** (Recommendations) + `Bonus_Design_v2` UML diagrams (`B2-06b`).
-  - `bonus/integration-coverage`: `.coveragerc` + CI `pytest-cov >= 80%` gate (`B3-02`) + Auth/Admin E2E tests (`B3-01`).
+  - `bonus/design-patterns`: `B1D-01✅` (Singleton `DatabaseManager`) & `B1D-02✅` (Adapter `NotificationAdapter`).
+  - `bonus/req-evolution`: Proposed **FR-25✅** (Recommendations) + `Bonus_Design_v2` UML diagrams (`B2-06b✅`).
+  - `bonus/integration-coverage`: `.coveragerc` + CI `pytest-cov >= 80%` gate (`B3-02✅`) + Auth/Admin E2E tests (`B3-01✅`).
 
 ### 2. Abdelrahman Rabee (`202400911`) — Event Proposals, Venue Conflict Engine, Charters & Load/Concurrency NFRs
 - **Phase 5 Baseline Branch:** `feature/p5-proposals-charters-nfr` *(keep after PR merge)*

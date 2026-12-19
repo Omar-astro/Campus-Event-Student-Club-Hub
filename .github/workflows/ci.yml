@@ -29,12 +29,10 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r src/requirements.txt
 
-      - name: Run pytest suite
-        run: python -m pytest -v
-      # [B3-02] Bonus 3 Upgrade (on branch `bonus/integration-coverage`):
-      # Replace or extend the pytest command above with:
-      #   python -m pytest -v --cov=src/controllers --cov=src/repositories \
-      #     --cov-report=term-missing --cov-fail-under=80
+      - name: Run pytest suite with Bonus 3 >= 80% coverage gate
+        run: |
+          python -m pytest -v --cov=src/controllers --cov=src/repositories \
+            --cov-report=term-missing --cov-fail-under=80
 
   docker-build:
     needs: test

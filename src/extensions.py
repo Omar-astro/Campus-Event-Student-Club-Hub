@@ -6,6 +6,9 @@ from typing import Any
 from flask import Flask
 from flask_cors import CORS
 
+from src.patterns.db_manager import DatabaseManager
+from src.patterns.notification_adapter import build_notification_adapter
+
 # Unbound extension instance initialized per app inside create_app().
 cors = CORS()
 
@@ -22,8 +25,8 @@ def init_extensions(app: Flask, config_name: str = "development") -> dict[str, A
         "config_name": config_name,
         "cors": cors,
         "scheduler": None,
-        "db_manager": None,
-        "notification_adapter": None,
+        "db_manager": DatabaseManager.get_instance(),
+        "notification_adapter": build_notification_adapter(app.config),
     }
     app.extensions["zewail_pulse"] = state
     return state

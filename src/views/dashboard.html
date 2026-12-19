@@ -101,9 +101,23 @@
             <h3 class="font-headline-md font-bold text-primary">Unread Club Alerts &amp; Q&amp;A</h3>
             <div class="flex flex-col gap-space-sm" id="unreadBadgesList"></div>
           </div>
-          <!-- [B2-04] Optional BONUS 2 Slot (branch bonus/req-evolution):
-               FR-25 Strategy-Powered Personalized Event Recommendations widget (#recommendedEventsPanel)
-               with runtime strategy selector (By My Major / By My Clubs / Trending). -->
+          <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md" id="recommendedEventsPanel">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline-md font-bold text-primary">Recommended Events</h3>
+                <span class="font-caption text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container" id="recActiveStrategyBadge">By My Major</span>
+              </div>
+              <p class="font-caption text-on-surface-variant">Personalized picks powered by runtime Strategy switching</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Recommendation Strategy">
+              <button type="button" data-rec-strategy="major" class="px-3 py-1 rounded-full text-xs font-semibold bg-primary text-on-primary transition-colors">By My Major</button>
+              <button type="button" data-rec-strategy="club" class="px-3 py-1 rounded-full text-xs font-semibold bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">By My Clubs</button>
+              <button type="button" data-rec-strategy="popularity" class="px-3 py-1 rounded-full text-xs font-semibold bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">Trending</button>
+            </div>
+            <div class="flex flex-col gap-space-sm" id="recommendedEventsList">
+              <p class="font-body-sm text-on-surface-variant">Loading personalized recommendations...</p>
+            </div>
+          </div>
         </aside>
       </div>
     </div>
@@ -130,5 +144,6 @@
 
   <script src="js/api-client.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/evolution.js"></script>
 </body>
 </html>

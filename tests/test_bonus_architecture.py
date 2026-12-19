@@ -1,5 +1,6 @@
-"""Bonus 1A, 1B & 1C tests: Blueprints, Application Factory, and Repository Pattern."""
+"""Bonus 1A, 1B, 1C & 1D tests: Blueprints, App Factory, Repositories & Design Patterns."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import os
 import sqlite3
@@ -8,6 +9,13 @@ import pytest
 from src.app import create_app
 from src.config import DevelopmentConfig, ProductionConfig, TestingConfig, get_config
 from src.extensions import cors
+from src.patterns import (
+    DatabaseManager,
+    MockNotificationAdapter,
+    NotificationAdapter,
+    SMTPNotificationAdapter,
+    build_notification_adapter,
+)
 from src.repositories import (
     AuditLogRepository,
     BaseRepository,
@@ -19,6 +27,7 @@ from src.repositories import (
     UserRepository,
     WebsiteAdminRepository,
 )
+from src.services.email_service import EmailService
 
 
 def test_all_eleven_domain_blueprints_registered_and_no_inline_app_routes(tmp_path):
@@ -281,5 +290,75 @@ def test_identity_models_contain_no_direct_db_or_sqlite_imports():
         assert "get_db_connection" not in source
         assert "write_transaction" not in source
         assert "sqlite3" not in source
+
+
+def test_database_manager_thread_safe_singleton_and_transactions(tmp_path):
+    DatabaseManager.reset_instance()
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            instances = list(pool.map(lambda _: DatabaseManager.get_instance(), range(16)))
+
+        first = DatabaseManager()
+        assert all(inst is first for inst in instances)
+
+        db_path = str(tmp_path / "singleton.db")
+        first.configure(db_path, timeout=5.0)
+        conn = first.get_connection()
+        try:
+            fk = conn.execute("PRAGMA foreign_keys;").fetchone()[0]
+            assert fk == 1
+        finally:
+            conn.close()
+
+        with first.write_transaction() as tx:
+            tx.execute("CREATE TABLE Sample (id INTEGER PRIMARY KEY, val TEXT)")
+            tx.execute("INSERT INTO Sample (val) VALUES ('committed')")
+
+        with pytest.raises(RuntimeError):
+            with first.write_transaction() as tx:
+                tx.execute("INSERT INTO Sample (val) VALUES ('rolled_back')")
+                raise RuntimeError("boom")
+
+        check_conn = first.get_connection()
+        try:
+            rows = [r["val"] for r in check_conn.execute("SELECT val FROM Sample").fetchall()]
+            assert rows == ["committed"]
+        finally:
+            check_conn.close()
+    finally:
+        DatabaseManager.reset_instance()
+
+
+def test_notification_adapter_pattern_and_app_extension_wiring():
+    with pytest.raises(TypeError):
+        NotificationAdapter()
+
+    mock_adapter = MockNotificationAdapter()
+    EmailService.set_adapter(mock_adapter)
+    try:
+        res = EmailService.send_email("student@zewailcity.edu.eg", "Subject", "Body")
+        assert res["status"] == "mocked"
+        assert len(mock_adapter.outbox) == 1
+        assert mock_adapter.outbox[0]["to"] == "student@zewailcity.edu.eg"
+    finally:
+        EmailService.set_adapter(None)
+
+    smtp_adapter = build_notification_adapter(
+        {
+            "TESTING": False,
+            "SMTP_HOST": "smtp.example.org",
+            "SMTP_PORT": 587,
+            "SMTP_USE_TLS": True,
+            "SMTP_USER": "noreply@zewailcity.edu.eg",
+            "SMTP_PASSWORD": "secret",
+        }
+    )
+    assert isinstance(smtp_adapter, SMTPNotificationAdapter)
+
+    test_app = create_app("testing")
+    ext_state = test_app.extensions["zewail_pulse"]
+    assert ext_state["db_manager"] is DatabaseManager.get_instance()
+    assert isinstance(ext_state["notification_adapter"], MockNotificationAdapter)
+
 
 
