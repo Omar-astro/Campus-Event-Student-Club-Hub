@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_standard" name="shell-type"/>
   <title>Zewail Pulse - Event Proposals &amp; Venue Conflict Checker</title>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -10,32 +11,165 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
   <link href="css/styles.css" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#b1c7f0", "secondary-fixed": "#79f7e3", "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff", "surface-dim": "#d2d9f4", "outline-variant": "#c4c6cf",
+            "surface-bright": "#faf8ff", "on-surface-variant": "#44474e", "outline": "#74777f",
+            "background": "#faf8ff", "primary": "#001026", "on-secondary-container": "#006f63",
+            "surface-container-high": "#e2e7ff", "on-error-container": "#93000a", "error-container": "#ffdad6",
+            "on-background": "#131b2e", "surface-variant": "#dae2fd", "secondary-container": "#76f4e0",
+            "surface-container-highest": "#dae2fd", "on-primary": "#ffffff", "error": "#ba1a1a",
+            "surface": "#faf8ff", "primary-container": "#0b2545", "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e", "secondary": "#006b5f", "on-secondary": "#ffffff"
+          },
+          borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+          spacing: { "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin": "2.5rem", "gutter": "1.5rem", "space-xl": "2.25rem", "space-md": "1rem" }
+        }
+      }
+    };
+  </script>
 </head>
-<body class="bg-[#faf8ff] text-[#131b2e] antialiased min-h-screen flex flex-col">
-  <!-- =========================================================================
-  [P5-23] View: Event Proposal Form & Real-Time Venue Conflict Engine (FR-16)
-  Owner: Abdelrahman Rabee (202400911) | Branch: feature/p5-proposals-charters-nfr
-  =========================================================================
-  What needs to be built here (matching Zewail Pulse Tailwind design tokens & 360px responsive layout):
-  1. Shared Top Navigation Bar (same header structure + #globalHeaderControls as club-portal.html).
-  2. Club Context Banner (#proposalClubHeader):
-     - Shows active club name (from ?club_id= query param) and officer role badge.
-     - Back link to club-portal.html?id=<club_id>.
-  3. Event Proposal Submission Form (#eventProposalForm):
-     - Title (max 120 chars), Description, Category (Academic, Cultural, Social, Sports).
-     - Campus Venue dropdown (#proposalVenueSelect) populated from GET /api/venues showing seatingCapacity.
-     - Requested Date (#proposalDate), Start Time (#proposalStartTime), End Time (#proposalEndTime).
-     - Expected Attendance (#proposalExpectedAttendance) with client hint <= selected venue seatingCapacity.
-     - "Check Venue Availability" button (#checkConflictBtn) calling POST /api/proposals/check-conflict.
-     - Live Conflict Alert & Suggested Open Slots box (#venueConflictPanel):
-       - Displays green "Slot Available" or red "Venue Collision Warning" + clickable alternative timeslot pills.
-     - "Submit Proposal (Provisional Hold)" submit button (#submitProposalBtn).
-  4. Club Proposals History & Status Table (#clubProposalsList):
-     - Renders proposals from GET /api/clubs/<id>/proposals with status badges
-       (PENDING, APPROVED, REJECTED, WITHDRAWN), adminFeedback notes, and "Withdraw" button
-       for PENDING proposals (DELETE /api/clubs/<id>/proposals/<proposal_id>).
-  5. Shared Toast Notification (#toastNotification).
-  ========================================================================= -->
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+  <header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-margin flex items-center justify-between gap-space-lg">
+      <div class="flex items-center gap-space-xl flex-shrink-0">
+        <a class="flex items-center gap-space-sm group" href="dashboard.html">
+          <img alt="Zewail Pulse" class="w-9 h-9 rounded-lg object-cover" src="assets/images/zewail-pulse-logo.png"/>
+          <div class="flex flex-col">
+            <span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Zewail<span class="text-secondary">Pulse</span></span>
+            <span class="font-caption text-caption text-on-surface-variant tracking-wider uppercase leading-none mt-1">Student Hub</span>
+          </div>
+        </a>
+        <nav class="hidden xl:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-full">
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="dashboard.html">Dashboard</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="events.html">Events Board</a>
+          <a class="px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface" href="clubs.html">Club Directory</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
+    </div>
+  </header>
+
+  <main class="w-full pt-24 pb-space-xl flex-1">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-margin flex flex-col gap-space-lg">
+      <div class="hidden rounded-2xl bg-error-container text-on-error-container p-space-lg font-medium" id="proposalAccessError" role="alert"></div>
+
+      <div class="flex flex-col gap-space-lg" id="proposalContent">
+        <section class="bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md" id="proposalClubHeader">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold">
+              <span class="material-symbols-outlined text-[16px]">event_available</span>
+              Club Officer Proposal Workspace
+            </span>
+            <h1 class="font-headline-xl text-2xl sm:text-3xl font-extrabold text-primary mt-2" id="proposalClubName">Event Proposals</h1>
+            <p class="text-sm text-on-surface-variant mt-1">Check real-time campus venue availability and submit proposals with an automatic provisional slot hold.</p>
+          </div>
+          <a class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-primary font-label-md font-semibold transition-colors" href="club-portal.html" id="proposalBackLink">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Back to Club Portal
+          </a>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+          <section class="lg:col-span-7 bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm">
+            <h2 class="font-headline-lg text-xl font-bold text-primary">Submit New Event Proposal</h2>
+            <p class="text-sm text-on-surface-variant mt-1 mb-space-md">Select a venue, date, and time window to check for clashes before submitting.</p>
+
+            <div class="hidden mb-4 p-3 rounded-xl bg-error-container text-on-error-container text-sm font-medium" id="proposalFormError" role="alert"></div>
+
+            <form class="flex flex-col gap-4" id="eventProposalForm" novalidate>
+              <div>
+                <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalTitle">Event Title</label>
+                <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalTitle" maxlength="120" placeholder="e.g., Robotics Autonomy Workshop" required type="text"/>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalDescription">Description</label>
+                <textarea class="w-full p-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalDescription" placeholder="Agenda, speakers, and goals for the event..." rows="3"></textarea>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalCategory">Category</label>
+                  <select class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalCategory">
+                    <option value="Academic">Academic</option>
+                    <option value="Cultural">Cultural</option>
+                    <option value="Social">Social</option>
+                    <option value="Sports">Sports</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalVenueSelect">Campus Venue</label>
+                  <select class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalVenueSelect" required>
+                    <option value="">Loading venues...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalDate">Requested Date</label>
+                  <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalDate" required type="date"/>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalStartTime">Start Time</label>
+                  <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalStartTime" required type="time"/>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalEndTime">End Time</label>
+                  <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalEndTime" required type="time"/>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalExpectedAttendance">Expected Attendance</label>
+                <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalExpectedAttendance" min="1" placeholder="e.g., 50" required type="number"/>
+                <p class="text-xs text-on-surface-variant mt-1" id="proposalCapacityHint">Select a venue to see its seating capacity.</p>
+              </div>
+
+              <div class="hidden p-4 rounded-xl border border-outline-variant/30" id="venueConflictPanel" role="status"></div>
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-semibold text-sm transition-colors" id="checkConflictBtn" type="button">
+                  <span class="material-symbols-outlined text-[18px]">event_busy</span>
+                  Check Venue Availability
+                </button>
+                <button class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary font-semibold text-sm transition-colors disabled:opacity-50" id="submitProposalBtn" type="submit">
+                  <span class="material-symbols-outlined text-[18px]">send</span>
+                  Submit Proposal (Provisional Hold)
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="lg:col-span-5 bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col gap-4">
+            <div>
+              <h2 class="font-headline-lg text-xl font-bold text-primary">Club Proposal History</h2>
+              <p class="text-sm text-on-surface-variant mt-1">Track review status, admin feedback, or withdraw pending holds.</p>
+            </div>
+            <div class="flex flex-col gap-3" id="clubProposalsList">
+              <p class="text-sm text-on-surface-variant">Loading proposals...</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="fixed bottom-6 right-6 max-w-md bg-primary text-on-primary p-space-md rounded-2xl shadow-2xl transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-start gap-space-sm" id="toastNotification">
+    <span class="material-symbols-outlined text-secondary-fixed text-[24px]" id="toastIcon">info</span>
+    <div class="flex flex-col">
+      <span class="font-title-sm font-semibold" id="toastTitle"></span>
+      <span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span>
+    </div>
+  </div>
+
   <script src="js/api-client.js"></script>
   <script src="js/proposals.js"></script>
 </body>
