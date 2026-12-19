@@ -94,6 +94,51 @@ function populateUserHeader(user) {
       avatarEl.textContent = getInitials(name);
     }
   }
+
+  injectRoleNavLinks(user);
+}
+
+function injectRoleNavLinks(user) {
+  const role = String((user && user.role) || '').toUpperCase();
+  const page = window.location.pathname.split('/').pop() || 'index.html';
+  const topNav = document.querySelector('header nav');
+  const dropdown = document.getElementById('userProfileDropdown');
+  const logoutBtn = document.getElementById('logoutBtn') || document.getElementById('signOutBtn');
+
+  const addNavLink = (id, href, label, icon) => {
+    if (topNav && !document.getElementById(id) && !topNav.querySelector(`a[href="${href}"]`)) {
+      const a = document.createElement('a');
+      a.id = id;
+      a.href = href;
+      const isCurrent = page === href;
+      a.className = isCurrent
+        ? 'px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full shadow-sm'
+        : 'px-space-md py-space-xs rounded-full font-label-md text-on-surface-variant hover:text-on-surface';
+      if (isCurrent) a.setAttribute('aria-current', 'page');
+      a.textContent = label;
+      topNav.appendChild(a);
+    }
+
+    const dropdownId = `${id}Dropdown`;
+    if (dropdown && !document.getElementById(dropdownId) && !dropdown.querySelector(`a[href="${href}"]`)) {
+      const a = document.createElement('a');
+      a.id = dropdownId;
+      a.href = href;
+      a.className = 'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-on-surface hover:bg-surface-container-low';
+      a.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icon}</span>${label}`;
+      if (logoutBtn && logoutBtn.parentNode === dropdown) {
+        dropdown.insertBefore(a, logoutBtn);
+      } else {
+        dropdown.appendChild(a);
+      }
+    }
+  };
+
+  if (role === 'ADMIN') {
+    addNavLink('navAdminConsoleLink', 'admin.html', 'Admin Console', 'admin_panel_settings');
+  } else if (role === 'STUDENT') {
+    addNavLink('navFoundClubLink', 'charter.html', 'Found a Club', 'workspace_premium');
+  }
 }
 
 function wireHeaderControls() {
@@ -251,12 +296,5 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 window.apiRequest = apiRequest;
 window.showToast = showToast;
-
-/* =========================================================================
- * [P5-27b] Phase 5 Role-Aware Navigation Links (Abdelrahman / Omar)
- * What needs to be added here inside populateUserHeader(user):
- * - If user.role === 'ADMIN': inject "Admin Console" link (admin.html) into top nav.
- * - If user.role === 'STUDENT': inject "Found a Club" link (charter.html) into nav/dropdown.
- * ========================================================================= */
 
 
