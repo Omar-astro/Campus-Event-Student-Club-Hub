@@ -77,24 +77,66 @@
             <div class="flex flex-col gap-space-md" id="pendingApplicationsList"></div>
           </div>
 
+          <!-- [P5-15] 1. Club Announcements Composer & Feed (FR-13) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubAnnouncementsSection">
+            <h2 class="font-headline-lg font-bold text-primary">Announcements Composer &amp; Feed (FR-13)</h2>
+            <form class="flex flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="announcementForm">
+              <input class="w-full h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="announcementTitle" type="text" maxlength="120" placeholder="Announcement title" required=""/>
+              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="announcementContent" rows="3" placeholder="Write announcement details..." required=""></textarea>
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2 text-sm font-medium">
+                  <input id="announcementPinned" type="checkbox"/>
+                  <span>Pin to top</span>
+                </label>
+                <button class="px-4 py-2 rounded-full bg-secondary text-on-secondary font-label-sm font-bold" type="submit">Publish Notice</button>
+              </div>
+            </form>
+            <div class="flex flex-col gap-space-sm" id="portalAnnouncementsList"></div>
+          </div>
+
+          <!-- [P5-15] 2. Itemized Club Budget Ledger (FR-13) -->
+          <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubBudgetSection">
+            <h2 class="font-headline-lg font-bold text-primary">Club Budget Ledger (FR-13)</h2>
+            <div class="grid grid-cols-3 gap-space-sm text-center">
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Allocations</span>
+                <span class="font-bold text-secondary" id="budgetTotalAllocations">0.00</span>
+              </div>
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Expenses</span>
+                <span class="font-bold text-error" id="budgetTotalExpenses">0.00</span>
+              </div>
+              <div class="p-space-sm bg-surface-container-low rounded-lg">
+                <span class="block text-xs text-on-surface-variant">Derived Balance</span>
+                <span class="font-bold text-primary" id="budgetBalance">0.00</span>
+              </div>
+            </div>
+
+            <div class="hidden p-space-sm rounded-lg bg-error-container text-on-error-container text-sm font-medium" id="budgetWarningBanner">
+              Warning: This expense exceeds the current derived club balance.
+            </div>
+
+            <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="budgetEntryForm">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
+                <select class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetEntryType">
+                  <option value="ALLOCATION">Allocation</option>
+                  <option value="EXPENSE">Expense</option>
+                </select>
+                <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetAmount" type="number" step="0.01" min="0.01" placeholder="Amount (EGP)" required=""/>
+                <input class="h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetDate" type="date" required=""/>
+              </div>
+              <div class="flex gap-space-sm">
+                <input class="flex-1 h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="budgetDescription" type="text" maxlength="200" placeholder="Item description" required=""/>
+                <button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Add Entry</button>
+              </div>
+            </form>
+
+            <div class="flex flex-col gap-space-xs" id="budgetEntriesList"></div>
+          </div>
+
           <!-- =========================================================================
-          [P5-15] Phase 5 Club Portal Officer & Treasurer Workspace Slots (FR-13, FR-14, FR-15, FR-16)
+          [P5-15] Remaining Phase 5 Club Portal Slots (FR-14 Q&A, FR-15 Settings, FR-16 Link)
           Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-          Add here:
-          1. Announcements Composer & Feed (#clubAnnouncementsSection — FR-13):
-             - Draft title, body, "Pin to Top" toggle; list with Pin/Unpin & Delete buttons.
-          2. Itemized Club Budget Ledger (#clubBudgetSection — FR-13):
-             - Derived balance KPI cards (Total Allocations, Total Expenses, Derived Balance).
-             - Treasurer-only Add Entry form (ALLOCATION / EXPENSE, amount > 0, description, date)
-               + low-balance warning banner (UC-17 Ext 4a).
-             - [B2-04] Optional Bonus 2 slot: FR-24 Budget Category Analytics & Threshold Alert.
-          3. Q&A Officer Response Queue (#officerQaSection — FR-14):
-             - Unanswered & answered inquiries with reply textarea and "Mark as Resolved" toggle.
-          4. Showcase Branding & Recruitment Settings (#clubSettingsSection — FR-15):
-             - Edit mission, vision, meetingSchedule, contactEmail; Banner upload (<2MB JPG/PNG);
-               Recruitment toggle (OPEN / BY_APPLICATION / CLOSED).
-          5. Quick Link Button to Event Proposals & Venue Checker (proposals.html?club_id=<id> — FR-16).
-          Include <script src="js/club-content.js"></script> before </body> once wired.
           ========================================================================= -->
         </section>
 
@@ -143,6 +185,7 @@
   </div>
 
        <script src="js/api-client.js"></script>
-       <script src="js/clubs.js"></script> 
+       <script src="js/clubs.js"></script>
+       <script src="js/club-content.js"></script>
 </body>
 </html>
