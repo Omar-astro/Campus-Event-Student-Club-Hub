@@ -1,8 +1,12 @@
+"""PasswordResetToken model delegating persistence to PasswordResetTokenRepository (B1C-02)."""
+
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from src.db import get_db_connection, write_transaction
+from src.repositories.identity_repository import PasswordResetTokenRepository
+
+_token_repo = PasswordResetTokenRepository()
 
 
 class PasswordResetToken:
@@ -35,16 +39,7 @@ class PasswordResetToken:
         raw_token = secrets.token_urlsafe(32)
         token_hash = cls._hash_token(raw_token)
         expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
-
-        with write_transaction() as conn:
-            conn.execute(
-                """
-                INSERT INTO PasswordResetToken (user_id, tokenHash, expiresAt, isUsed)
-                VALUES (?, ?, ?, 0)
-                """,
-                (user_id, token_hash, expires_at),
-            )
-
+        _token_repo.create_token(user_id=user_id, token_hash=token_hash, expires_at=expires_at)
         return raw_token
 
     @classmethod
@@ -52,15 +47,7 @@ class PasswordResetToken:
         if not isinstance(raw_token, str) or not raw_token.strip():
             return None
         token_hash = cls._hash_token(raw_token.strip())
-        conn = get_db_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM PasswordResetToken WHERE tokenHash = ?",
-                (token_hash,),
-            ).fetchone()
-            return cls.from_row(row)
-        finally:
-            conn.close()
+        return cls.from_row(_token_repo.find_by_hash(token_hash))
 
     def isValid(self):
         if self.isUsed != 0 or not self.expiresAt:
@@ -72,12 +59,8 @@ class PasswordResetToken:
 
     def consume(self):
         self.isUsed = 1
-        with write_transaction() as conn:
-            conn.execute(
-                """
-                UPDATE PasswordResetToken
-                SET isUsed = 1
-                WHERE tokenID = ? OR (user_id = ? AND isUsed = 0)
-                """,
-                (self.tokenID, self.user_id),
-            )
+        _token_repo.mark_used(self.tokenID, self.user_id)
+
+    @classmethod
+    def deleteExpired(cls):
+        return _token_repo.purge_expired()

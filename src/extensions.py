@@ -1,21 +1,51 @@
-"""
-=========================================================================
-[B1B-01] BONUS 1B (+1.0 Grade): Extension Registry for Application Factory
-Owner: Omar Ashraf (202400725) | Dedicated Branch: bonus/blueprints-app-factory
-=========================================================================
-IMPORTANT: Develop and commit this ONLY on dedicated branch `bonus/blueprints-app-factory`!
-(Skippable independently if Bonus 1B is not claimed.)
+"""Bonus 1B: Lazy Flask extension registry for the Application Factory pattern."""
 
-What needs to be built here (per CSAI 203 Bonus 1B — Application Factory Pattern):
-1. Instantiate Flask extensions cleanly WITHOUT binding them to a global `app` instance:
-   - `cors = CORS()` -> initialized inside `create_app(config_name)` via `cors.init_app(app, ...)`.
-   - `scheduler_manager` / `db_manager` / `notification_adapter` attached cleanly to `app.extensions`
-     (no module-level global mutable state leaking between Development, Testing, and Production apps!).
-2. Support `create_app(config_name="development")` accepting:
-   - String names: "development", "testing", "production" (resolved via CONFIG_MAP in src/config.py)
-   - OR an explicit config class / dict override (for backward compatibility with tests).
-3. Ensure multiple independent `create_app("testing")` calls create completely isolated test
-   configurations & databases with zero cross-test state pollution.
-4. Document the Application Factory design benefits & trade-offs in Bonus Report + Design v2.0 UML.
-=========================================================================
-"""
+import os
+from typing import Any
+
+from flask import Flask
+from flask_cors import CORS
+
+# Unbound extension instance initialized per app inside create_app().
+cors = CORS()
+
+
+def init_extensions(app: Flask, config_name: str = "development") -> dict[str, Any]:
+    """Bind extensions cleanly to the given Flask app with zero global state."""
+    cors.init_app(
+        app,
+        origins=[app.config["FRONTEND_ORIGIN"]],
+        supports_credentials=True,
+    )
+
+    state: dict[str, Any] = {
+        "config_name": config_name,
+        "cors": cors,
+        "scheduler": None,
+        "db_manager": None,
+        "notification_adapter": None,
+    }
+    app.extensions["zewail_pulse"] = state
+    return state
+
+
+def init_scheduler_extension(app: Flask) -> Any:
+    """Start the background scheduler outside tests and record it on app.extensions."""
+    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
+        return None
+
+    scheduler_instance = None
+    try:
+        from src.services import scheduler as scheduler_service
+
+        starter = getattr(scheduler_service, "start_scheduler", None) or getattr(
+            scheduler_service, "init_scheduler", None
+        )
+        if callable(starter):
+            scheduler_instance = starter(app)
+    except ImportError:
+        scheduler_instance = None
+
+    state = app.extensions.setdefault("zewail_pulse", {})
+    state["scheduler"] = scheduler_instance
+    return scheduler_instance

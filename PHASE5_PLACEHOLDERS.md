@@ -103,12 +103,12 @@
 
 ### Bonus 1B: Application Factory Pattern `create_app(config_name)` (+1.0 Grade)
 - **Dedicated Branch:** `bonus/blueprints-app-factory`
-- **B1B-01** — [src/extensions.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/extensions.py), [src/app.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/app.py) & [src/config.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/config.py) — Refactor `create_app(config_name="development")` accepting `"development"`, `"testing"`, and `"production"`, initializing all extensions cleanly via `src/extensions.py` with zero global mutable state.
+- **B1B-01** — [src/extensions.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/extensions.py), [src/app.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/app.py) & [src/config.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/config.py) — Refactor `create_app(config_name=None)` accepting `"development"`, `"testing"`, and `"production"` (defaulting from `FLASK_ENV` / `"development"`), initializing all extensions cleanly via `src/extensions.py` with zero global mutable state. (`✅`)
 
 ### Bonus 1C: Repository Pattern for Data Access (+1.0 Grade)
 - **Dedicated Branch:** `bonus/repository-pattern`
-- **B1C-01** — [src/repositories/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/__init__.py) & [src/repositories/base_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/base_repository.py) — Abstract `BaseRepository` encapsulating SQLite queries, row mapping, and transactions.
-- **B1C-02** — [src/repositories/identity_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/identity_repository.py) — `UserRepository`, `StudentRepository`, `WebsiteAdminRepository`, `PasswordResetTokenRepository`, `AuditLogRepository`.
+- **B1C-01** — [src/repositories/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/__init__.py) & [src/repositories/base_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/base_repository.py) — Abstract `BaseRepository` encapsulating SQLite queries, row mapping, and transactions. (`✅`)
+- **B1C-02** — [src/repositories/identity_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/identity_repository.py) — `UserRepository`, `StudentRepository`, `WebsiteAdminRepository`, `PasswordResetTokenRepository`, `AuditLogRepository`. (`✅`)
 - **B1C-03** — [src/repositories/event_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/event_repository.py) — `VenueRepository`, `EventRepository`, `EventRegistrationRepository`, `BookmarkRepository`, `EventProposalRepository`.
 - **B1C-04** — [src/repositories/club_repository.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/repositories/club_repository.py) — `ClubRepository`, `MembershipRepository`, `AnnouncementRepository`, `BudgetRepository`, `QuestionAnswerRepository`, `ClubCharterRepository`.
 
@@ -165,8 +165,8 @@
   - **Shared & DevOps:** Schema fixes, seed updates, app/blueprint registry, RBAC decorators, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.github/workflows/ci.yml`, root `README.md`.
   - **Placeholders:** `P5-01✅`, `P5-02✅`, `P5-03✅`, `P5-04✅`, `P5-05✅`, `P5-06✅`, `P5-29✅`, `P5-30✅`, `P5-31✅`, `P5-32✅`, `P5-33✅`, `P5-34✅`, `P5-35✅`, `P5-36✅`, `P5-37✅`, `P5-38✅`, `P5-44✅`.
 - **Bonus Branches & Ownership:**
-  - `bonus/blueprints-app-factory`: **1A** (`B1A-01✅`) & **1B** (`B1B-01` `src/extensions.py` + `create_app(config_name)`).
-  - `bonus/repository-pattern`: `B1C-01` (`BaseRepository`) & `B1C-02` (`identity_repository.py`).
+  - `bonus/blueprints-app-factory`: **1A** (`B1A-01✅`) & **1B** (`B1B-01✅` `src/extensions.py` + `create_app(config_name)`).
+  - `bonus/repository-pattern`: `B1C-01✅` (`BaseRepository`) & `B1C-02✅` (`identity_repository.py`).
   - `bonus/design-patterns`: `B1D-01` (Singleton `DatabaseManager`) & `B1D-02` (Adapter `NotificationAdapter`).
   - `bonus/req-evolution`: Proposed **FR-25** (Recommendations) + `Bonus_Design_v2` UML diagrams (`B2-06b`).
   - `bonus/integration-coverage`: `.coveragerc` + CI `pytest-cov >= 80%` gate (`B3-02`) + Auth/Admin E2E tests (`B3-01`).

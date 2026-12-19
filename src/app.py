@@ -1,12 +1,13 @@
+from collections.abc import Mapping
 import html
 import os
 
 from flask import Flask, jsonify, request
-from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
-from src.config import get_config
+from src.config import build_isolated_testing_config, get_config
 import src.controllers as controllers
 from src.db import DatabaseError, get_db_connection, init_db
+from src.extensions import init_extensions, init_scheduler_extension
 
 
 def _ensure_upload_directories(upload_folder: str) -> None:
@@ -17,7 +18,8 @@ def _ensure_upload_directories(upload_folder: str) -> None:
 
 def _ensure_database_initialized(app: Flask) -> None:
     """Initialize schema and seed data on first run if the SQLite database has no tables."""
-    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
+    testing_mode = bool(app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"))
+    if testing_mode and not app.config.get("AUTO_INIT_TEST_DB"):
         return
 
     db_path = app.config.get("DATABASE_PATH")
@@ -76,20 +78,32 @@ def _register_error_handlers(app: Flask) -> None:
         return _error_response("An unexpected internal error occurred.", 500)
 
 
-def _start_scheduler_if_enabled(app: Flask) -> None:
-    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
-        return
+def _resolve_config(config_name=None):
+    """Resolve configuration from name ('development'|'testing'|'production'), class, or dict."""
+    if config_name is None:
+        resolved_name = (os.getenv("FLASK_ENV") or "development").strip().lower()
+        cfg = get_config(resolved_name)
+        if resolved_name == "testing":
+            return build_isolated_testing_config(), "testing", None
+        return cfg, resolved_name, None
 
-    try:
-        from src.services import scheduler as scheduler_service
+    if isinstance(config_name, str):
+        resolved_name = config_name.strip().lower()
+        cfg = get_config(resolved_name)
+        if resolved_name == "testing":
+            return build_isolated_testing_config(), "testing", None
+        return cfg, resolved_name, None
 
-        if hasattr(scheduler_service, "start_scheduler"):
-            scheduler_service.start_scheduler(app)
-    except ImportError:
-        pass
+    if isinstance(config_name, Mapping):
+        base_name = (os.getenv("FLASK_ENV") or "development").strip().lower()
+        return get_config(base_name), "custom", dict(config_name)
+
+    inferred_name = "testing" if getattr(config_name, "TESTING", False) else "custom"
+    return config_name, inferred_name, None
 
 
-def create_app(config_class=None) -> Flask:
+def create_app(config_name=None) -> Flask:
+    """Application Factory creating an isolated Flask app for development, testing, or production."""
     views_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "views")
 
     app = Flask(
@@ -97,14 +111,13 @@ def create_app(config_class=None) -> Flask:
         static_folder=views_dir,
         static_url_path="",
     )
-    cfg = config_class or get_config()
+    cfg, resolved_name, mapping_overrides = _resolve_config(config_name)
     app.config.from_object(cfg)
+    if mapping_overrides:
+        app.config.from_mapping(mapping_overrides)
+    app.config["CONFIG_NAME"] = resolved_name
 
-    CORS(
-        app,
-        origins=[app.config["FRONTEND_ORIGIN"]],
-        supports_credentials=True,
-    )
+    init_extensions(app, config_name=resolved_name)
 
     _ensure_upload_directories(app.config["UPLOAD_FOLDER"])
     _ensure_database_initialized(app)
@@ -113,7 +126,7 @@ def create_app(config_class=None) -> Flask:
         controllers.register_blueprints(app)
 
     _register_error_handlers(app)
-    _start_scheduler_if_enabled(app)
+    init_scheduler_extension(app)
     return app
 
 
@@ -126,10 +139,5 @@ if __name__ == "__main__":
         port=port,
         debug=application.config.get("DEBUG", False),
     )
-
-# =========================================================================
-# [B1B-01] BONUS 1B Slot: Refactor create_app(config_name="development")
-# with src/extensions.py and zero global mutable state.
-# =========================================================================
 
 
