@@ -87,6 +87,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_unique_pending
 CREATE INDEX IF NOT EXISTS idx_membership_club_status
     ON Membership(club_id, status);
 
+CREATE TABLE IF NOT EXISTS ClubRating (
+    ratingID INTEGER PRIMARY KEY AUTOINCREMENT,
+    club_id INTEGER NOT NULL,
+    student_id TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    UNIQUE(club_id, student_id),
+    FOREIGN KEY (club_id) REFERENCES Club(clubID) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES Student(studentID) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS BudgetEntry (
     entryID INTEGER PRIMARY KEY AUTOINCREMENT,
     club_id INTEGER NOT NULL,

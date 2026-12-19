@@ -1,7 +1,7 @@
 import os
 import time
 from flask import Blueprint, current_app, jsonify, request, session
-from src.controllers.auth_controller import require_club_officer
+from src.controllers.auth_controller import require_club_officer, require_student
 from src.models.club import Club, VALID_CATEGORIES
 from src.models.membership import Membership
 
@@ -109,3 +109,17 @@ def toggle_club_recruitment(club_id: int):
         "message": f"Recruitment status set to {updated['recruitmentStatus']}.",
         "club": updated,
     }), 200
+
+
+@club_bp.route("/<int:club_id>/rate", methods=["POST"])
+@require_student
+def rate_club(club_id: int):
+    data = request.get_json(silent=True) or {}
+    try:
+        result = Club.rateClub(club_id, session.get("studentID"), data.get("rating"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except PermissionError as e:
+        return jsonify({"error": str(e)}), 403
+
+    return jsonify({"message": "Club rating saved.", **result}), 200
