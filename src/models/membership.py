@@ -22,7 +22,7 @@ def _count_officers(conn, club_id):
 class Membership:
     @staticmethod
     def getStudentClubMembership(student_id, club_id):
-        conn = get_db_connection()
+        conn = get_db_connection()  
         try:
             row = conn.execute(
                 """
