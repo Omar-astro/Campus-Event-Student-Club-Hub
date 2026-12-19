@@ -71,8 +71,9 @@ function getInitials(name) {
 
 function populateUserHeader(user) {
   const name = user.fullName || user.email || 'Student';
-  const subtitle = user.studentId
-    ? `${user.major || 'Student'} • ${user.studentId}`
+  const studentCode = user.studentID || user.studentId;
+  const subtitle = studentCode
+    ? `${user.major || 'Student'} • ${studentCode}`
     : user.role || 'Member';
 
   const setText = (id, value) => {
@@ -146,19 +147,53 @@ function injectRoleNavLinks(user) {
   } else if (role === 'STUDENT') {
     addNavLink('navFoundClubLink', 'charter.html', 'Found a Club', 'workspace_premium');
   }
+  syncMobileNavMenu();
+}
+
+function syncMobileNavMenu() {
+  const menu = document.getElementById('mobileNavDropdown');
+  const topNav = document.querySelector('header nav');
+  if (!menu || !topNav) return;
+
+  const page = window.location.pathname.split('/').pop() || 'index.html';
+  const links = Array.from(topNav.querySelectorAll('a[href]'));
+  menu.innerHTML = links
+    .map((a) => {
+      const href = a.getAttribute('href') || '#';
+      const active = page === href;
+      return `<a href="${href}" class="block px-3 py-2 rounded-lg text-sm font-medium ${
+        active
+          ? 'bg-primary-container text-on-primary font-semibold'
+          : 'text-on-surface hover:bg-surface-container-low'
+      }">${a.textContent.trim()}</a>`;
+    })
+    .join('');
 }
 
 function wireHeaderControls() {
+  const mobileNavBtn = document.getElementById('mobileNavBtn');
+  const mobileNavDropdown = document.getElementById('mobileNavDropdown');
   const notifBtn = document.getElementById('notifBellBtn');
   const notifDropdown = document.getElementById('notifDropdown');
   const profileBtn = document.getElementById('userProfileBtn');
   const profileDropdown = document.getElementById('userProfileDropdown');
+
+  if (mobileNavBtn && mobileNavDropdown) {
+    mobileNavBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      syncMobileNavMenu();
+      mobileNavDropdown.classList.toggle('hidden');
+      if (notifDropdown) notifDropdown.classList.add('hidden');
+      if (profileDropdown) profileDropdown.classList.add('hidden');
+    });
+  }
 
   if (notifBtn && notifDropdown) {
     notifBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       notifDropdown.classList.toggle('hidden');
       if (profileDropdown) profileDropdown.classList.add('hidden');
+      if (mobileNavDropdown) mobileNavDropdown.classList.add('hidden');
     });
   }
 
@@ -167,13 +202,21 @@ function wireHeaderControls() {
       e.stopPropagation();
       profileDropdown.classList.toggle('hidden');
       if (notifDropdown) notifDropdown.classList.add('hidden');
+      if (mobileNavDropdown) mobileNavDropdown.classList.add('hidden');
     });
   }
 
-  document.addEventListener('click', () => {
-    if (notifDropdown) notifDropdown.classList.add('hidden');
-    if (profileDropdown) profileDropdown.classList.add('hidden');
-  });
+  if (!window._zpHeaderClickBound) {
+    window._zpHeaderClickBound = true;
+    document.addEventListener('click', () => {
+      const n = document.getElementById('notifDropdown');
+      const p = document.getElementById('userProfileDropdown');
+      const m = document.getElementById('mobileNavDropdown');
+      if (n) n.classList.add('hidden');
+      if (p) p.classList.add('hidden');
+      if (m) m.classList.add('hidden');
+    });
+  }
 
   const logoutBtn =
     document.getElementById('logoutBtn') ||
@@ -200,12 +243,47 @@ function wireHeaderControls() {
   }
 }
 
+let _authMePromise = null;
+let _dashboardPromise = null;
+const _clubDetailPromises = new Map();
+
+function getAuthMeOnce(forceRefresh = false) {
+  if (!forceRefresh && _authMePromise) return _authMePromise;
+  _authMePromise = apiRequest('/api/auth/me').catch((err) => {
+    _authMePromise = null;
+    throw err;
+  });
+  return _authMePromise;
+}
+
+function getMyDashboardOnce(forceRefresh = false) {
+  if (!forceRefresh && _dashboardPromise) return _dashboardPromise;
+  _dashboardPromise = apiRequest('/api/students/me/dashboard').catch((err) => {
+    _dashboardPromise = null;
+    throw err;
+  });
+  return _dashboardPromise;
+}
+
+function getClubDetailOnce(clubId, forceRefresh = false) {
+  const key = String(clubId);
+  if (!forceRefresh && _clubDetailPromises.has(key)) {
+    return _clubDetailPromises.get(key);
+  }
+  const req = apiRequest(`/api/clubs/${encodeURIComponent(key)}`).catch((err) => {
+    _clubDetailPromises.delete(key);
+    throw err;
+  });
+  _clubDetailPromises.set(key, req);
+  return req;
+}
+
 async function hydrateNotifications() {
   const notifDropdown = document.getElementById('notifDropdown');
   if (!notifDropdown) return;
 
   try {
-    const dashboard = await apiRequest('/api/students/me/dashboard');
+    const dashboard = await getMyDashboardOnce();
     const items = dashboard.notifications || [];
     const badge = document.getElementById('notifUnreadCount');
 
@@ -239,6 +317,12 @@ function renderGlobalHeaderControls() {
     <div class="relative hidden md:block w-64">
       <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
       <input id="headerSearchInput" type="text" placeholder="Search events..." class="w-full h-10 pl-10 pr-4 rounded-full bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" />
+    </div>
+    <div class="relative xl:hidden">
+      <button id="mobileNavBtn" type="button" aria-label="Navigation Menu" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[22px]">menu</span>
+      </button>
+      <div id="mobileNavDropdown" class="hidden absolute right-0 mt-2 w-52 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 z-50 p-2 space-y-1"></div>
     </div>
     <div class="relative">
       <button id="notifBellBtn" type="button" aria-label="Notifications" class="relative w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary">
@@ -288,11 +372,18 @@ function renderGuestHeaderControls() {
       <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
       <input id="headerSearchInput" type="text" placeholder="Search events..." class="w-full h-10 pl-10 pr-4 rounded-full bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" />
     </div>
-    <a href="login.html" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label-sm font-semibold hover:opacity-90 transition-opacity">
+    <div class="relative xl:hidden">
+      <button id="mobileNavBtn" type="button" aria-label="Navigation Menu" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[22px]">menu</span>
+      </button>
+      <div id="mobileNavDropdown" class="hidden absolute right-0 mt-2 w-52 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 z-50 p-2 space-y-1"></div>
+    </div>
+    <a href="login.html" class="px-4 sm:px-5 py-2 rounded-full bg-primary text-on-primary font-label-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap">
       Sign In
     </a>
   `;
   wireHeaderControls();
+  syncMobileNavMenu();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -308,15 +399,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (authOnlyPublicPages.has(page)) {
     renderGlobalHeaderControls();
     wireHeaderControls();
+    syncMobileNavMenu();
     return;
   }
 
   renderGlobalHeaderControls();
   wireHeaderControls();
+  syncMobileNavMenu();
 
   try {
-    const me = await apiRequest('/api/auth/me');
-    const user = me.user || me;
+    const me = await getAuthMeOnce();
+    const user = { ...(me.user || me), ...(me.student || me.profile || {}) };
     window.currentUser = user;
     populateUserHeader(user);
     if (String(user.role || '').toUpperCase() === 'STUDENT') {
@@ -335,5 +428,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 window.apiRequest = apiRequest;
 window.showToast = showToast;
+window.getAuthMeOnce = getAuthMeOnce;
+window.getMyDashboardOnce = getMyDashboardOnce;
+window.getClubDetailOnce = getClubDetailOnce;
 
 

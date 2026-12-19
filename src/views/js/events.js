@@ -103,6 +103,57 @@ function formatDate(dateStr) {
     });
 }
 
+function formatTime(timeStr) {
+    if (!timeStr) return "";
+    const raw = String(timeStr).trim();
+    const match = raw.match(/^(\d{2}:\d{2})(?::\d{2})?$/);
+    return match ? match[1] : raw;
+}
+
+const DEFAULT_MAJORS = [
+    "Computer Science & AI",
+    "Communications & Information Engineering",
+    "Nanotechnology",
+    "Aerospace Engineering",
+    "Renewable Energy Engineering",
+    "Environmental Engineering",
+    "Biomedical Sciences",
+    "Materials Science",
+    "Physics of Earth & Universe"
+];
+
+function populateMajorFilter(events) {
+    const majorSelect = document.getElementById("majorFilterSelect");
+    if (!majorSelect || majorSelect.dataset.populated === "true") return;
+
+    const existing = new Set(DEFAULT_MAJORS);
+    (events || []).forEach(ev => {
+        const mf = (ev.majorFocus || "").trim();
+        if (mf && mf.toLowerCase() !== "all majors") {
+            existing.add(mf);
+        }
+    });
+
+    const selected = majorSelect.value;
+    majorSelect.replaceChildren();
+    const allOpt = document.createElement("option");
+    allOpt.value = "";
+    allOpt.textContent = "All Academic Majors";
+    majorSelect.appendChild(allOpt);
+
+    Array.from(existing)
+        .sort((a, b) => a.localeCompare(b))
+        .forEach(major => {
+            const opt = document.createElement("option");
+            opt.value = major;
+            opt.textContent = major;
+            majorSelect.appendChild(opt);
+        });
+
+    majorSelect.value = selected;
+    majorSelect.dataset.populated = "true";
+}
+
 function getEventId(event) {
     return event.eventID ?? event.id;
 }
@@ -148,7 +199,7 @@ function createCapacityBar(event) {
     const labelRow = createElement("div", "flex justify-between text-xs font-medium text-on-surface-variant");
     labelRow.append(
         createElement("span", "", `${registered} / ${capacity} registered`),
-        createElement("span", "font-semibold text-primary", `${available} seats left`)
+        createElement("span", "font-semibold text-primary", `${available} ${available === 1 ? "seat" : "seats"} left`)
     );
 
     const progress = createElement("div", "w-full h-2 bg-surface-container rounded-full overflow-hidden");
@@ -178,6 +229,7 @@ async function loadEvents() {
         const events = getPayload(response, "events");
         state.events = Array.isArray(events) ? events : [];
 
+        populateMajorFilter(state.events);
         renderEvents();
         if (state.view === "calendar") {
             renderCalendar();
@@ -253,7 +305,7 @@ function createEventCard(event) {
     const meta = createElement(
         "p",
         "text-sm text-on-surface-variant",
-        `${formatDate(event.eventDate)} • ${event.startTime || ""} - ${event.endTime || ""} • ${event.buildingName || ""} ${event.roomNumber || ""}`
+        `${formatDate(event.eventDate)} • ${formatTime(event.startTime)} - ${formatTime(event.endTime)} • ${event.buildingName || ""} ${event.roomNumber || ""}`
     );
 
     const capacity = createCapacityBar(event);
@@ -646,7 +698,7 @@ function openFastPassModal(event) {
         codeBox.append(
             createElement("div", "text-xs uppercase tracking-wider text-on-surface-variant mb-1", "Digital Ticket Code"),
             createElement("div", "text-2xl font-mono font-extrabold text-primary tracking-widest", event.ticketCode),
-            createElement("div", "text-xs text-secondary font-semibold mt-2", `${formatDate(event.eventDate)} • ${event.startTime || ""}`)
+            createElement("div", "text-xs text-secondary font-semibold mt-2", `${formatDate(event.eventDate)} • ${formatTime(event.startTime)}`)
         );
     }
     if (modal) {
@@ -708,7 +760,7 @@ function renderEventDetails(event) {
     setText("breadcrumbEventTitle", event.title);
     setText("eventTitle", event.title);
     setText("eventDescription", event.description);
-    setText("eventScheduleText", `${formatDate(event.eventDate)} • ${event.startTime || ""} - ${event.endTime || ""}`);
+    setText("eventScheduleText", `${formatDate(event.eventDate)} • ${formatTime(event.startTime)} - ${formatTime(event.endTime)}`);
     setText("eventVenueText", `${event.buildingName || ""} ${event.roomNumber || ""}`);
 
     const hostLink = document.getElementById("eventHostLink");
@@ -738,7 +790,7 @@ function renderEventDetails(event) {
     const registered = getRegisteredCount(event);
     const capacity = getCapacity(event);
     const available = getAvailableSeats(event);
-    setText("detailCapacityCount", `${registered} / ${capacity} (${available} seats remaining)`);
+    setText("detailCapacityCount", `${registered} / ${capacity} (${available} ${available === 1 ? "seat" : "seats"} remaining)`);
 
     const bar = document.getElementById("detailCapacityBar");
     if (bar) {
@@ -773,7 +825,7 @@ function renderEventDetails(event) {
         if (regBtnLabel) {
             regBtnLabel.textContent = event.isRegistered
                 ? "Withdraw Registration"
-                : (full ? "Event Full" : "Confirm Registration (FR-07)");
+                : (full ? "Event Full" : "Confirm Registration");
         } else {
             registerButton.textContent = event.isRegistered ? "Withdraw Registration" : "Confirm Registration";
         }

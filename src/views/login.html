@@ -140,7 +140,7 @@
                   </div>
                   <div class="relative flex items-center">
                     <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">lock</span>
-                    <input class="w-full h-11 pl-10 pr-11 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary transition-all shadow-sm" id="studentPassword" name="password" placeholder="Enter your password" required="" type="password"/>
+                    <input autocomplete="current-password" class="w-full h-11 pl-10 pr-11 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary transition-all shadow-sm" id="studentPassword" name="password" placeholder="Enter your password" required="" type="password"/>
                     <button class="absolute right-3 text-on-surface-variant hover:text-on-surface p-1 rounded" id="togglePassBtn" title="Toggle Visibility" type="button">
                       <span class="material-symbols-outlined text-[20px]" id="togglePassIcon">visibility</span>
                     </button>
@@ -183,12 +183,12 @@
 
                 <div class="flex flex-col gap-space-xs">
                   <label class="font-label-md text-label-md text-on-surface font-semibold" for="regPassword">Password <span class="text-error">*</span></label>
-                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regPassword" name="password" placeholder="Create a strong password" required="" type="password"/>
+                  <input autocomplete="new-password" class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regPassword" name="password" placeholder="Create a strong password" required="" type="password"/>
                 </div>
 
                 <div class="flex flex-col gap-space-xs">
                   <label class="font-label-md text-label-md text-on-surface font-semibold" for="regConfirmPassword">Confirm Password <span class="text-error">*</span></label>
-                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regConfirmPassword" name="confirmPassword" placeholder="Re-enter your password" required="" type="password"/>
+                  <input autocomplete="new-password" class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="regConfirmPassword" name="confirmPassword" placeholder="Re-enter your password" required="" type="password"/>
                 </div>
 
                 <ul class="p-space-sm rounded-lg bg-surface-container-low space-y-1 font-caption text-caption text-on-surface-variant" id="passwordChecklist">
@@ -228,11 +228,11 @@
                 <input id="resetTokenInput" name="token" type="hidden"/>
                 <div class="flex flex-col gap-space-xs">
                   <label class="font-label-md text-label-md text-on-surface font-semibold" for="resetNewPassword">New Password <span class="text-error">*</span></label>
-                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetNewPassword" name="newPassword" placeholder="Enter new strong password" required="" type="password"/>
+                  <input autocomplete="new-password" class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetNewPassword" name="newPassword" placeholder="Enter new strong password" required="" type="password"/>
                 </div>
                 <div class="flex flex-col gap-space-xs">
                   <label class="font-label-md text-label-md text-on-surface font-semibold" for="resetConfirmNewPassword">Confirm New Password <span class="text-error">*</span></label>
-                  <input class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetConfirmNewPassword" name="confirmNewPassword" placeholder="Confirm new password" required="" type="password"/>
+                  <input autocomplete="new-password" class="w-full h-11 px-4 rounded-lg bg-surface font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary shadow-sm" id="resetConfirmNewPassword" name="confirmNewPassword" placeholder="Confirm new password" required="" type="password"/>
                 </div>
                 <button class="w-full h-12 rounded-full bg-secondary hover:bg-on-secondary-container text-on-secondary font-headline-md font-semibold shadow-md" type="submit">
                   Update Password

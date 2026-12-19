@@ -111,7 +111,7 @@
                   <span>President: <strong class="text-on-surface">${escapeHtml(club.presidentName || 'TBD')}</strong></span>
                   <span>${escapeHtml(club.activeMemberCount ?? 0)} active</span>
                 </div>
-                <div class="font-caption text-on-surface-variant">Advisor: ${escapeHtml(club.facultyAdvisor || 'University Faculty')}</div>
+                <div class="font-caption text-on-surface-variant">Advisor: ${escapeHtml(club.facultyAdvisorName || club.facultyAdvisor || 'University Faculty')}</div>
                 <a href="${targetHref}" class="mt-2 w-full text-center py-2.5 px-4 rounded-full ${isMember ? 'bg-primary text-on-primary' : 'bg-secondary text-on-secondary'} font-label-md font-semibold transition-opacity hover:opacity-90">${ctaLabel}</a>
               </div>
             </article>`;
@@ -177,9 +177,11 @@
       });
     }
 
-    async function loadShowcase() {
+    async function loadShowcase(forceRefresh = false) {
       try {
-        const data = await apiRequest(`/api/clubs/${clubId}`);
+        const data = window.getClubDetailOnce
+          ? await window.getClubDetailOnce(clubId, forceRefresh)
+          : await apiRequest(`/api/clubs/${clubId}`);
         const club = data.club;
         if (!club) return;
 
@@ -203,7 +205,7 @@
         if (scheduleEl) scheduleEl.textContent = `Schedule: ${club.meetingSchedule || 'TBD'}`;
 
         const advisorEl = document.getElementById('showcaseAdvisor');
-        if (advisorEl) advisorEl.textContent = `Faculty Advisor: ${club.facultyAdvisor || 'TBD'}`;
+        if (advisorEl) advisorEl.textContent = `Faculty Advisor: ${club.facultyAdvisorName || club.facultyAdvisor || 'TBD'}`;
 
         const contactEl = document.getElementById('showcaseContact');
         if (contactEl) contactEl.textContent = `Contact: ${club.contactEmail || 'N/A'}`;
@@ -267,7 +269,7 @@
           showToast('Application Submitted', result.message || 'Submitted!', 'check_circle');
           closeDrawer();
           form.reset();
-          await loadShowcase();
+          await loadShowcase(true);
         } catch (err) {
           showToast('Application Error', err.message, 'error');
         } finally {
@@ -366,7 +368,7 @@
           });
           showToast('Leadership Transferred', res.message || 'Handover completed.', 'check_circle');
           toggleModal(handoverModal, false);
-          await loadPortal();
+          await loadPortal(true);
         } catch (err) {
           showToast('Handover Failed', err.message, 'error');
         }
@@ -421,7 +423,7 @@
             body: JSON.stringify({ decision, reviewNote }),
           });
           showToast('Application Updated', res.message || `Application ${decision.toLowerCase()}d.`, 'check_circle');
-          await loadPortal();
+          await loadPortal(true);
         } catch (err) {
           showToast('Review Conflict', err.message, 'error');
           await loadPendingApplications();
@@ -444,7 +446,7 @@
             method: 'POST',
           });
           showToast('Member Offboarded', res.message || 'Member removed from active roster.', 'info');
-          await loadPortal();
+          await loadPortal(true);
         } catch (err) {
           showToast('Offboard Failed', err.message, 'error');
         } finally {
@@ -453,9 +455,11 @@
       });
     }
 
-    async function loadPortal() {
+    async function loadPortal(forceRefresh = false) {
       try {
-        const data = await apiRequest(`/api/clubs/${clubId}`);
+        const data = window.getClubDetailOnce
+          ? await window.getClubDetailOnce(clubId, forceRefresh)
+          : await apiRequest(`/api/clubs/${clubId}`);
         const club = data.club;
         if (!club) return;
         currentClub = club;
@@ -468,9 +472,10 @@
 
         titleEl.textContent = club.name || '';
         if (countEl) {
-          countEl.textContent = club.meetingSchedule
-            ? `${club.name}   ${club.meetingSchedule}`
-            : '';
+          const activeCount = Number(
+            club.activeMemberCount ?? (Array.isArray(club.activeMembers) ? club.activeMembers.length : 0)
+          );
+          countEl.textContent = `${activeCount} active ${activeCount === 1 ? 'member' : 'members'}`;
         }
         if (roleBadgeEl) {
           roleBadgeEl.textContent = my.officerRoleTitle ? `Officer · ${my.officerRoleTitle}` : 'Active Member';

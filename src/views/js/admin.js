@@ -169,7 +169,7 @@ async function loadActiveEvents() {
       <tr>
         <td class="py-3 pr-4 font-semibold text-primary">${esc(ev.title)}</td>
         <td class="py-3 pr-4 text-xs text-on-surface-variant">${esc(ev.hostName || 'University Administration')}</td>
-        <td class="py-3 pr-4 text-xs">${esc(ev.eventDate)} ${esc(ev.startTime)} • ${esc(ev.buildingName)} ${esc(ev.roomNumber)}</td>
+        <td class="py-3 pr-4 text-xs">${esc(ev.eventDate)} ${esc(String(ev.startTime || '').slice(0, 5))} • ${esc(ev.buildingName)} ${esc(ev.roomNumber)}</td>
         <td class="py-3 pr-4 text-xs">${esc(ev.registeredCount ?? 0)} / ${esc(ev.capacity)}</td>
         <td class="py-3 text-right">
           <button type="button" data-action="cancel-event" data-id="${ev.eventID}" data-title="${esc(ev.title)}" class="px-3 py-1.5 rounded-full bg-error-container text-on-error-container text-xs font-semibold hover:opacity-90">
@@ -528,7 +528,9 @@ function wireEvents() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    const me = await apiRequest('/api/auth/me');
+    const me = window.getAuthMeOnce
+      ? await window.getAuthMeOnce()
+      : await apiRequest('/api/auth/me');
     const user = me.user || me;
     if (!user || user.role !== 'ADMIN') {
       window.location.href = 'dashboard.html';

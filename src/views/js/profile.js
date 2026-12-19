@@ -32,7 +32,16 @@
     const bioTextarea = document.getElementById("bioTextarea");
 
     if (phoneInput) phoneInput.value = state.phoneNumber || "";
-    if (majorSelect) majorSelect.value = state.major || "";
+    if (majorSelect) {
+      const val = state.major || "";
+      if (val && !Array.from(majorSelect.options).some((opt) => opt.value === val)) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = val;
+        majorSelect.appendChild(opt);
+      }
+      majorSelect.value = val;
+    }
     if (cohortInput) cohortInput.value = state.cohortYear || "";
     if (bioTextarea) bioTextarea.value = state.bio || "";
     updateBioCounter();
@@ -130,7 +139,9 @@
     }
 
     try {
-      const dashRes = await window.apiRequest("/api/students/me/dashboard", { method: "GET" });
+      const dashRes = window.getMyDashboardOnce
+        ? await window.getMyDashboardOnce()
+        : await window.apiRequest("/api/students/me/dashboard", { method: "GET" });
       renderDashboardStats(dashRes || {});
     } catch (_err) {
       renderDashboardStats({});

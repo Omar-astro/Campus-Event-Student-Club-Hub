@@ -51,7 +51,10 @@ function setupShowcaseBanner() {
   const clubId = new URLSearchParams(window.location.search).get("id");
   if (!clubId) return;
 
-  callApi(`/api/clubs/${clubId}`).then((data) => {
+  const fetchClub = window.getClubDetailOnce
+    ? window.getClubDetailOnce(clubId)
+    : callApi(`/api/clubs/${clubId}`);
+  fetchClub.then((data) => {
     if (data.club && data.club.bannerImage) {
       hero.style.backgroundImage = `url('${data.club.bannerImage}')`;
     }
@@ -128,7 +131,7 @@ async function loadPortalQa(clubId, isOfficer) {
       ` : `<span class="text-xs text-on-surface-variant italic">Awaiting officer reply...</span>`}
       ${isOfficer ? `
         <div class="flex gap-2 pt-1">
-          <input class="qa-reply-input flex-1 h-9 px-2 rounded bg-surface-container-lowest text-sm" data-id="${q.qaID}" type="text" value="${esc(q.answerText || "")}" placeholder="Write officer answer..."/>
+          <input id="qaReplyInput_${q.qaID}" name="qaReply_${q.qaID}" aria-label="Officer reply" class="qa-reply-input flex-1 h-9 px-2 rounded bg-surface-container-lowest text-sm" data-id="${q.qaID}" type="text" value="${esc(q.answerText || "")}" placeholder="Write officer answer..."/>
           <button class="qa-reply-btn px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold" data-id="${q.qaID}" type="button">Reply</button>
           <button class="qa-resolve-btn px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-bold" data-id="${q.qaID}" data-resolved="${q.isResolved ? 0 : 1}" type="button">
             ${q.isResolved ? "Reopen" : "Resolve"}
@@ -174,7 +177,9 @@ async function setupPortalPage() {
   let isOfficer = false;
 
   try {
-    const data = await callApi(`/api/clubs/${clubId}`);
+    const data = window.getClubDetailOnce
+      ? await window.getClubDetailOnce(clubId)
+      : await callApi(`/api/clubs/${clubId}`);
     club = data.club || {};
     const my = club.myMembership || {};
     const role = (my.officerRoleTitle || "").trim();

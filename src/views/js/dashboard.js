@@ -158,7 +158,7 @@
         try {
           await window.apiRequest(`/api/events/${eventId}/register`, { method: "DELETE" });
           window.showToast("Registration Withdrawn", "Your seat has been released.", "info");
-          await loadDashboard();
+          await loadDashboard(true);
         } catch (err) {
           window.showToast("Withdraw Failed", err.message || "Could not withdraw from event.", "error");
         }
@@ -171,7 +171,7 @@
         try {
           await window.apiRequest(`/api/events/${eventId}/bookmark`, { method: "DELETE" });
           window.showToast("Bookmark Removed", "Event removed from your bookmarks.", "info");
-          await loadDashboard();
+          await loadDashboard(true);
         } catch (err) {
           window.showToast("Action Failed", err.message || "Could not remove bookmark.", "error");
         }
@@ -196,8 +196,10 @@
         const role = m.officerRoleTitle || m.role || "MEMBER";
         const isOfficer = m.status === "ACTIVE" && role && role !== "MEMBER";
         const portalLink = isOfficer
-          ? `<a href="club-portal.html?id=${encodeURIComponent(clubId)}" class="font-label-sm text-secondary hover:underline">Officer Portal</a>`
-          : "";
+          ? `<a href="club-portal.html?id=${encodeURIComponent(clubId)}" class="font-label-sm text-secondary hover:underline whitespace-nowrap">Officer Portal</a>`
+          : m.status === "ACTIVE"
+            ? `<a href="club-portal.html?id=${encodeURIComponent(clubId)}" class="font-label-sm text-secondary hover:underline whitespace-nowrap">Member Portal</a>`
+            : `<a href="club-showcase.html?id=${encodeURIComponent(clubId)}" class="font-label-sm text-on-surface-variant hover:underline whitespace-nowrap">View Showcase</a>`;
         return `
           <div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between gap-2">
             <div>
@@ -260,7 +262,7 @@
             method: "POST",
             body: JSON.stringify(payload),
           });
-          await loadDashboard();
+          await loadDashboard(true);
         } catch (err) {
           window.showToast("Update Failed", err.message || "Could not clear badge.", "error");
         }
@@ -268,18 +270,19 @@
     });
   }
 
-  async function loadDashboard() {
+  async function loadDashboard(forceRefresh = false) {
     let profileRes = null;
     try {
       profileRes = await window.apiRequest("/api/students/me", { method: "GET" });
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
-        window.location.replace("login.html");
-        return;
+        throw err;
       }
     }
 
-    const data = await window.apiRequest("/api/students/me/dashboard", { method: "GET" });
+    const data = window.getMyDashboardOnce
+      ? await window.getMyDashboardOnce(forceRefresh)
+      : await window.apiRequest("/api/students/me/dashboard", { method: "GET" });
     dashboardState = data;
 
     const fullName = profileRes?.student?.fullName || "Student";

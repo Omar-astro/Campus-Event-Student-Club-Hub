@@ -135,6 +135,15 @@ def create_app(config_class=None) -> Flask:
             filename,
         )
 
+    @app.route("/favicon.ico", methods=["GET"])
+    def serve_favicon():
+        """Serve the site logo as favicon to prevent browser 404 errors."""
+        logo_dir = os.path.join(views_dir, "assets", "images")
+        logo_file = "zewail-pulse-logo.png"
+        if os.path.exists(os.path.join(logo_dir, logo_file)):
+            return send_from_directory(logo_dir, logo_file, mimetype="image/png")
+        return "", 204
+
     @app.route("/", methods=["GET"])
     def serve_index():
         """Serve the frontend SPA entry page if present."""

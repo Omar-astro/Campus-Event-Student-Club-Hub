@@ -202,7 +202,9 @@
 
   async function init() {
     try {
-      const me = await window.apiRequest('/api/auth/me');
+      const me = window.getAuthMeOnce
+        ? await window.getAuthMeOnce()
+        : await window.apiRequest('/api/auth/me');
       const user = me.user || me;
       if (user.role !== 'STUDENT') {
         showAccessError('Only students can submit a club charter application.');
