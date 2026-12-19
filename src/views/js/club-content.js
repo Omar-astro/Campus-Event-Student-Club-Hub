@@ -65,6 +65,7 @@ function setupShowcaseBanner() {
 // 2. Club Portal: Mission/Vision, Announcements, Q&A, Branding & Budget
 // ----------------------------------------------------------------------------
 let currentQaResolved = false;
+let currentBudgetBalance = 5000.0;
 
 function updateHeaderScheduleText(club) {
   const el = document.getElementById("portalMeetingSchedule");
@@ -145,9 +146,10 @@ async function loadPortalQa(clubId, isOfficer) {
 async function loadPortalBudget(clubId) {
   const data = await callApi(`/api/clubs/${clubId}/budget`);
   const s = data.summary || {};
+  currentBudgetBalance = Number(s.budgetBalance ?? 5000);
   document.getElementById("budgetTotalAllocations").textContent = (s.totalAllocations ?? 5000).toFixed(2);
   document.getElementById("budgetTotalExpenses").textContent = (s.totalExpenses ?? 0).toFixed(2);
-  document.getElementById("budgetBalance").textContent = (s.budgetBalance ?? 5000).toFixed(2);
+  document.getElementById("budgetBalance").textContent = currentBudgetBalance.toFixed(2);
 
   const list = document.getElementById("budgetEntriesList");
   const entries = data.entries || [];
@@ -192,6 +194,25 @@ async function setupPortalPage() {
     updateHeaderScheduleText(club);
 
     if (!isMember) return;
+
+    // Show Rate Club box only for non-officer members
+    const rateBox = document.getElementById("rateClubBox");
+    if (rateBox && !isOfficer) {
+      rateBox.classList.remove("hidden");
+      rateBox.classList.add("flex");
+      document.getElementById("rateClubBtn").addEventListener("click", async () => {
+        const rating = document.getElementById("clubRatingSelect").value;
+        try {
+          const res = await callApi(`/api/clubs/${clubId}/rate`, {
+            method: "POST",
+            body: JSON.stringify({ rating }),
+          });
+          toastMsg("Rated", `Saved ${res.rating} ★ (Total: ${res.ratingSum} ★)`, "check_circle");
+        } catch (err) {
+          toastMsg("Error", err.message, "error");
+        }
+      });
+    }
 
     // Show Announcements & Q&A to all enrolled ACTIVE members
     ["clubAnnouncementsSection", "clubQaSection"].forEach((id) => {
@@ -429,12 +450,23 @@ async function setupPortalPage() {
   // Add Budget Entry (amount, allocation dropdown, and optional note)
   document.getElementById("budgetEntryForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const entryType = document.getElementById("budgetEntryType").value;
+    const amount = Number(document.getElementById("budgetAmount").value);
+
+    if (entryType === "EXPENSE" && amount > currentBudgetBalance) {
+      window.alert(
+        "Rejected: The amount you entered is more than the remaining budget! If you are sure about it, check the logs."
+      );
+      toastMsg("Rejected", "Expense exceeds remaining club budget.", "error");
+      return;
+    }
+
     try {
       const res = await callApi(`/api/clubs/${clubId}/budget`, {
         method: "POST",
         body: JSON.stringify({
-          entryType: document.getElementById("budgetEntryType").value,
-          amount: document.getElementById("budgetAmount").value,
+          entryType,
+          amount,
           allocation: document.getElementById("budgetCategorySelect").value,
           note: document.getElementById("budgetNote").value.trim(),
         }),

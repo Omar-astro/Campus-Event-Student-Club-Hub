@@ -109,7 +109,7 @@
               <div class="pt-space-sm border-t border-surface-container flex flex-col gap-2">
                 <div class="flex items-center justify-between font-caption text-on-surface-variant">
                   <span>President: <strong class="text-on-surface">${escapeHtml(club.presidentName || 'TBD')}</strong></span>
-                  <span>${escapeHtml(club.activeMemberCount ?? 0)} active</span>
+                  <span>Rating: ${escapeHtml(club.ratingSum ?? 0)} ★</span>
                 </div>
                 <div class="font-caption text-on-surface-variant">Advisor: ${escapeHtml(club.facultyAdvisorName || club.facultyAdvisor || 'University Faculty')}</div>
                 <a href="${targetHref}" class="mt-2 w-full text-center py-2.5 px-4 rounded-full ${isMember ? 'bg-primary text-on-primary' : 'bg-secondary text-on-secondary'} font-label-md font-semibold transition-opacity hover:opacity-90">${ctaLabel}</a>

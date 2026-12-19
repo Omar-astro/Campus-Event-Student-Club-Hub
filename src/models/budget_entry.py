@@ -57,7 +57,11 @@ class BudgetEntry:
         )
 
         current_summary = BudgetEntry.getBalance(club_id)
-        budget_warning = clean_type == "EXPENSE" and num_amount > current_summary["budgetBalance"]
+        if clean_type == "EXPENSE" and num_amount > current_summary["budgetBalance"]:
+            raise ValueError(
+                f"Rejected: Expense ({num_amount:.2f}) exceeds remaining club budget ({current_summary['budgetBalance']:.2f})."
+            )
+        budget_warning = False
 
         with write_transaction() as conn:
             _ensure_budget_columns(conn)
