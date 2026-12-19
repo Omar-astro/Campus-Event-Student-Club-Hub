@@ -1,4 +1,6 @@
+
 import re
+import sqlite3
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -26,7 +28,7 @@ class ClubCharterRequest:
         JOIN Student s ON s.studentID = r.founder_id
         JOIN User u ON u.userID = s.userID
     """
-    
+
     @staticmethod
     def _text(value, field, max_len):
         if not isinstance(value, str) or not value.strip():
@@ -162,16 +164,62 @@ class ClubCharterRequest:
             if ClubCharterRequest._name_taken(conn, name):
                 raise ConflictError("A club or pending charter request already uses this name")
 
-            cursor = conn.execute(
-                """
-                INSERT INTO ClubCharterRequest
-                    (founder_id, proposedClubName, category, mission, constitutionDocUrl,
-                     advisorName, advisorEmail, status, submittedAt)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
-                """,
-                (founder_id, name, category, mission, url, advisor_name,
-                 advisor_email, datetime.now(timezone.utc).isoformat()),
-            )
+            try:
+                cursor = conn.execute(
+                    """
+                    INSERT INTO ClubCharterRequest
+                        (founder_id, proposedClubName, category, mission, constitutionDocUrl,
+                         advisorName, advisorEmail, status, submittedAt)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+                    """,
+                    (founder_id, name, category, mission, url, advisor_name,
+                     advisor_email, datetime.now(timezone.utc).isoformat()),
+                )
+            except sqlite3.IntegrityError:
+                raise ConflictError("This club name was already used by a previous application")
             charter_id = cursor.lastrowid
+
+        return ClubCharterRequest.getById(charter_id)
+
+    @staticmethod
+    def resubmit(charter_id, founder_id, proposed_name, category, mission,
+                 constitution_doc_url, advisor_name, advisor_email):
+        """
+        Founder edits and resubmits a charter in REVISION_REQUESTED; status
+        returns to PENDING and the packet re-enters the review queue.
+        """
+        name, category, mission, url, advisor_name, advisor_email = (
+            ClubCharterRequest._validate_fields(
+                proposed_name, category, mission, constitution_doc_url,
+                advisor_name, advisor_email,
+            )
+        )
+
+        with write_transaction() as conn:
+            row = conn.execute(
+                "SELECT founder_id, status FROM ClubCharterRequest WHERE charterID = ?",
+                (charter_id,),
+            ).fetchone()
+            if row is None or row["founder_id"] != founder_id:
+                raise CharterNotFoundError("Charter application not found")
+            if row["status"] != "REVISION_REQUESTED":
+                raise ConflictError("Only charters with a requested revision can be resubmitted")
+
+            if ClubCharterRequest._name_taken(conn, name, exclude_charter_id=charter_id):
+                raise ConflictError("A club or pending charter request already uses this name")
+
+            try:
+                conn.execute(
+                    """
+                    UPDATE ClubCharterRequest
+                    SET proposedClubName = ?, category = ?, mission = ?, constitutionDocUrl = ?,
+                        advisorName = ?, advisorEmail = ?, status = 'PENDING', submittedAt = ?
+                    WHERE charterID = ?
+                    """,
+                    (name, category, mission, url, advisor_name, advisor_email,
+                     datetime.now(timezone.utc).isoformat(), charter_id),
+                )
+            except sqlite3.IntegrityError:
+                raise ConflictError("This club name was already used by a previous application")
 
         return ClubCharterRequest.getById(charter_id)
