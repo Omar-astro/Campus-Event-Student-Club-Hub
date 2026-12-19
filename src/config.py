@@ -103,14 +103,28 @@ CONFIG_MAP = {
 
 def get_config(env_name: str | None = None) -> type[BaseConfig]:
     """Return the configuration class for the given environment name."""
-    name = (env_name or os.getenv("FLASK_ENV", "development")).strip().lower()
-    return CONFIG_MAP.get(name, DevelopmentConfig)
+    raw = (os.getenv("FLASK_ENV") or "development") if env_name is None else env_name
+    if not isinstance(raw, str):
+        raise ValueError(f"Invalid configuration name: {raw!r}.")
 
-# =========================================================================
-# [B1B-01] BONUS 1B Slot (Dedicated Branch: bonus/blueprints-app-factory)
-# Ensure get_config(config_name) strictly validates unknown config names
-# (raising ValueError) and supports isolated per-instance TestingConfig DBs
-# when create_app("testing") is invoked across concurrent/repeated test runs.
-# =========================================================================
+    name = raw.strip().lower()
+    if name not in CONFIG_MAP:
+        valid = ", ".join(CONFIG_MAP.keys())
+        raise ValueError(
+            f"Unknown configuration name '{name}'. Expected one of: {valid}."
+        )
+    return CONFIG_MAP[name]
+
+
+def build_isolated_testing_config() -> type[TestingConfig]:
+    """Create a per-app TestingConfig with isolated SQLite DB and upload directories."""
+    isolated_root = tempfile.mkdtemp(prefix="zewail_pulse_test_")
+
+    class IsolatedTestingConfig(TestingConfig):
+        DATABASE_PATH = os.path.join(isolated_root, "zewail_pulse_test.db")
+        UPLOAD_FOLDER = os.path.join(isolated_root, "uploads")
+        AUTO_INIT_TEST_DB = True
+
+    return IsolatedTestingConfig
 
 

@@ -1,25 +1,17 @@
 import io
 import os
 import re
-import sqlite3
 from PIL import Image, UnidentifiedImageError
 
-from src.db import get_db_connection, write_transaction
+from src.repositories.identity_repository import StudentRepository
 
 _PHONE_RE = re.compile(r"^[+\d][\d\s\-()]{5,14}$")
 _SAFE_STEM_RE = re.compile(r"[^a-zA-Z0-9_-]+")
+_student_repo = StudentRepository()
 
 
 class StudentDomainError(ValueError):
     pass
-
-
-def _safe_query(conn, sql, params=()):
-    try:
-        rows = conn.execute(sql, params).fetchall()
-        return [dict(row) for row in rows]
-    except sqlite3.OperationalError:
-        return []
 
 
 class Student:
@@ -63,27 +55,11 @@ class Student:
 
     @classmethod
     def getByUserId(cls, user_id):
-        conn = get_db_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM Student WHERE userID = ?",
-                (user_id,),
-            ).fetchone()
-            return cls.from_row(row)
-        finally:
-            conn.close()
+        return cls.from_row(_student_repo.get_by_user_id(user_id))
 
     @classmethod
     def getByStudentId(cls, student_id):
-        conn = get_db_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM Student WHERE studentID = ?",
-                (student_id,),
-            ).fetchone()
-            return cls.from_row(row)
-        finally:
-            conn.close()
+        return cls.from_row(_student_repo.get_by_student_id(student_id))
 
     @classmethod
     def updateProfile(cls, student_id, phone_number=None, major=None, cohort_year=None, bio=None):
@@ -116,20 +92,14 @@ class Student:
                 raise StudentDomainError("Bio must be at most 500 characters.")
             clean_bio = bio
 
-        with write_transaction() as conn:
-            conn.execute(
-                """
-                UPDATE Student
-                SET phoneNumber = ?, major = ?, cohortYear = ?, bio = ?
-                WHERE studentID = ?
-                """,
-                (clean_phone, clean_major, clean_cohort, clean_bio, student_id),
-            )
-            row = conn.execute(
-                "SELECT * FROM Student WHERE studentID = ?",
-                (student_id,),
-            ).fetchone()
-            return cls.from_row(row)
+        row = _student_repo.update_profile(
+            student_id=student_id,
+            phone_number=clean_phone,
+            major=clean_major,
+            cohort_year=clean_cohort,
+            bio=clean_bio,
+        )
+        return cls.from_row(row)
 
     @staticmethod
     def validateAvatar(file_stream, filename, max_bytes=2 * 1024 * 1024):
@@ -182,135 +152,8 @@ class Student:
         if not isinstance(relative_path, str) or not relative_path.strip() or len(relative_path.strip()) > 255:
             raise StudentDomainError("Profile picture path must be a non-empty string of at most 255 characters.")
         clean_path = relative_path.strip()
-        with write_transaction() as conn:
-            conn.execute(
-                "UPDATE Student SET profilePicture = ? WHERE studentID = ?",
-                (clean_path, student_id),
-            )
-            row = conn.execute(
-                "SELECT * FROM Student WHERE studentID = ?",
-                (student_id,),
-            ).fetchone()
-            return cls.from_row(row)
+        return cls.from_row(_student_repo.update_avatar(student_id, clean_path))
 
     @classmethod
     def getDashboardData(cls, student_id):
-        conn = get_db_connection()
-        try:
-            active_registrations = _safe_query(
-                conn,
-                """
-                SELECT r.registrationID, r.ticketCode, r.status, r.attendanceStatus, r.registrationDate,
-                       e.eventID, e.title, e.category, e.eventDate, e.startTime, e.endTime,
-                       e.posterImage, e.approvalStatus,
-                       v.buildingName, v.roomNumber
-                FROM EventRegistration r
-                JOIN Event e ON r.event_id = e.eventID
-                LEFT JOIN Venue v ON e.venue_id = v.venueID
-                WHERE r.student_id = ? AND r.status = 'REGISTERED'
-                ORDER BY e.eventDate ASC, e.startTime ASC
-                """,
-                (student_id,),
-            )
-
-            bookmarked_events = _safe_query(
-                conn,
-                """
-                SELECT b.bookmarkID, b.createdAt,
-                       e.eventID, e.title, e.category, e.eventDate, e.startTime, e.endTime,
-                       e.posterImage, e.approvalStatus,
-                       v.buildingName, v.roomNumber
-                FROM Bookmark b
-                JOIN Event e ON b.event_id = e.eventID
-                LEFT JOIN Venue v ON e.venue_id = v.venueID
-                WHERE b.student_id = ?
-                ORDER BY e.eventDate ASC, e.startTime ASC
-                """,
-                (student_id,),
-            )
-
-            club_memberships = _safe_query(
-                conn,
-                """
-                SELECT m.membershipID, m.officerRoleTitle, m.committeeAssigned, m.status, m.joinDate,
-                       c.clubID, c.name, c.category, c.logo, c.recruitmentStatus
-                FROM Membership m
-                JOIN Club c ON m.club_id = c.clubID
-                WHERE m.student_id = ? AND m.status IN ('ACTIVE', 'PENDING')
-                ORDER BY m.status ASC, c.name ASC
-                """,
-                (student_id,),
-            )
-
-            announcements = _safe_query(
-                conn,
-                """
-                SELECT a.announcementID, a.club_id, a.title, a.content, a.publishDate, a.isPinned,
-                       c.name AS clubName
-                FROM Announcement a
-                JOIN Club c ON a.club_id = c.clubID
-                JOIN Membership m ON m.club_id = a.club_id
-                WHERE m.student_id = ? AND m.status = 'ACTIVE'
-                ORDER BY a.isPinned DESC, a.publishDate DESC
-                """,
-                (student_id,),
-            )
-
-            answered_qa = _safe_query(
-                conn,
-                """
-                SELECT q.qaID, q.club_id, q.questionText, q.answerText, q.askedDate, q.answeredDate,
-                       c.name AS clubName
-                FROM QuestionAnswer q
-                JOIN Club c ON q.club_id = c.clubID
-                WHERE q.student_id = ? AND q.isResolved = 1 AND q.isHidden = 0
-                ORDER BY q.answeredDate DESC
-                """,
-                (student_id,),
-            )
-
-            discovery_recommendations = {"events": [], "clubs": []}
-            if not active_registrations and not bookmarked_events and not club_memberships:
-                rec_events = _safe_query(
-                    conn,
-                    """
-                    SELECT e.eventID, e.title, e.category, e.eventDate, e.startTime, e.posterImage,
-                           v.buildingName, v.roomNumber
-                    FROM Event e
-                    LEFT JOIN Venue v ON e.venue_id = v.venueID
-                    WHERE e.approvalStatus = 'APPROVED'
-                    ORDER BY e.eventDate ASC, e.startTime ASC
-                    LIMIT 4
-                    """,
-                )
-                rec_clubs = _safe_query(
-                    conn,
-                    """
-                    SELECT clubID, name, category, logo, recruitmentStatus
-                    FROM Club
-                    WHERE recruitmentStatus IN ('OPEN', 'BY_APPLICATION')
-                    ORDER BY name ASC
-                    LIMIT 4
-                    """,
-                )
-                discovery_recommendations = {
-                    "events": rec_events,
-                    "clubs": rec_clubs,
-                }
-
-            return {
-                "active_registrations": active_registrations,
-                "bookmarked_events": bookmarked_events,
-                "club_memberships": club_memberships,
-                "unread_announcements": {
-                    "count": len(announcements),
-                    "items": announcements,
-                },
-                "answered_qa_badges": {
-                    "count": len(answered_qa),
-                    "items": answered_qa,
-                },
-                "discovery_recommendations": discovery_recommendations,
-            }
-        finally:
-            conn.close()
+        return _student_repo.fetch_dashboard_aggregates(student_id)

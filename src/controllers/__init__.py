@@ -11,6 +11,8 @@ _BLUEPRINTS = (
     ("src.controllers.proposal_controller", "proposal_bp"),
     ("src.controllers.charter_controller", "charter_bp"),
     ("src.controllers.admin_controller", "admin_bp"),
+    ("src.controllers.system_controller", "system_bp"),
+    ("src.controllers.evolution_controller", "evolution_bp"),
 )
 
 
@@ -29,9 +31,4 @@ def register_blueprints(app):
 
 
 __all__ = ["register_blueprints"]
-
-# =========================================================================
-# [B1A-01] BONUS 1A Slot (Dedicated Branch: bonus/blueprints-app-factory):
-# - Register system_bp (health/uploads/index) and evolution_bp ([B2-03]) cleanly.
-# =========================================================================
 

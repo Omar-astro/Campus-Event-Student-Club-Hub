@@ -1,12 +1,13 @@
+from collections.abc import Mapping
 import html
 import os
 
-from flask import Flask, jsonify, request, send_from_directory
-from flask_cors import CORS
+from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
-from src.config import get_config
+from src.config import build_isolated_testing_config, get_config
 import src.controllers as controllers
 from src.db import DatabaseError, get_db_connection, init_db
+from src.extensions import init_extensions, init_scheduler_extension
 
 
 def _ensure_upload_directories(upload_folder: str) -> None:
@@ -17,7 +18,8 @@ def _ensure_upload_directories(upload_folder: str) -> None:
 
 def _ensure_database_initialized(app: Flask) -> None:
     """Initialize schema and seed data on first run if the SQLite database has no tables."""
-    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
+    testing_mode = bool(app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"))
+    if testing_mode and not app.config.get("AUTO_INIT_TEST_DB"):
         return
 
     db_path = app.config.get("DATABASE_PATH")
@@ -76,20 +78,32 @@ def _register_error_handlers(app: Flask) -> None:
         return _error_response("An unexpected internal error occurred.", 500)
 
 
-def _start_scheduler_if_enabled(app: Flask) -> None:
-    if app.config.get("TESTING") or os.getenv("PYTEST_CURRENT_TEST"):
-        return
+def _resolve_config(config_name=None):
+    """Resolve configuration from name ('development'|'testing'|'production'), class, or dict."""
+    if config_name is None:
+        resolved_name = (os.getenv("FLASK_ENV") or "development").strip().lower()
+        cfg = get_config(resolved_name)
+        if resolved_name == "testing":
+            return build_isolated_testing_config(), "testing", None
+        return cfg, resolved_name, None
 
-    try:
-        from src.services import scheduler as scheduler_service
+    if isinstance(config_name, str):
+        resolved_name = config_name.strip().lower()
+        cfg = get_config(resolved_name)
+        if resolved_name == "testing":
+            return build_isolated_testing_config(), "testing", None
+        return cfg, resolved_name, None
 
-        if hasattr(scheduler_service, "start_scheduler"):
-            scheduler_service.start_scheduler(app)
-    except ImportError:
-        pass
+    if isinstance(config_name, Mapping):
+        base_name = (os.getenv("FLASK_ENV") or "development").strip().lower()
+        return get_config(base_name), "custom", dict(config_name)
+
+    inferred_name = "testing" if getattr(config_name, "TESTING", False) else "custom"
+    return config_name, inferred_name, None
 
 
-def create_app(config_class=None) -> Flask:
+def create_app(config_name=None) -> Flask:
+    """Application Factory creating an isolated Flask app for development, testing, or production."""
     views_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "views")
 
     app = Flask(
@@ -97,14 +111,13 @@ def create_app(config_class=None) -> Flask:
         static_folder=views_dir,
         static_url_path="",
     )
-    cfg = config_class or get_config()
+    cfg, resolved_name, mapping_overrides = _resolve_config(config_name)
     app.config.from_object(cfg)
+    if mapping_overrides:
+        app.config.from_mapping(mapping_overrides)
+    app.config["CONFIG_NAME"] = resolved_name
 
-    CORS(
-        app,
-        origins=[app.config["FRONTEND_ORIGIN"]],
-        supports_credentials=True,
-    )
+    init_extensions(app, config_name=resolved_name)
 
     _ensure_upload_directories(app.config["UPLOAD_FOLDER"])
     _ensure_database_initialized(app)
@@ -113,46 +126,7 @@ def create_app(config_class=None) -> Flask:
         controllers.register_blueprints(app)
 
     _register_error_handlers(app)
-
-    @app.route("/api/health", methods=["GET"])
-    def health_check():
-        """Verify application and SQLite database connectivity."""
-        try:
-            conn = get_db_connection()
-            try:
-                conn.execute("SELECT 1;").fetchone()
-            finally:
-                conn.close()
-            return jsonify({"status": "ok", "database": "connected"}), 200
-        except DatabaseError:
-            return jsonify({"status": "error", "database": "unavailable"}), 503
-
-    @app.route("/uploads/<path:filename>", methods=["GET"])
-    def serve_upload(filename: str):
-        """Serve uploaded files safely from UPLOAD_FOLDER."""
-        return send_from_directory(
-            os.path.abspath(app.config["UPLOAD_FOLDER"]),
-            filename,
-        )
-
-    @app.route("/favicon.ico", methods=["GET"])
-    def serve_favicon():
-        """Serve the site logo as favicon to prevent browser 404 errors."""
-        logo_dir = os.path.join(views_dir, "assets", "images")
-        logo_file = "zewail-pulse-logo.png"
-        if os.path.exists(os.path.join(logo_dir, logo_file)):
-            return send_from_directory(logo_dir, logo_file, mimetype="image/png")
-        return "", 204
-
-    @app.route("/", methods=["GET"])
-    def serve_index():
-        """Serve the frontend SPA entry page if present."""
-        index_path = os.path.join(views_dir, "index.html")
-        if os.path.exists(index_path):
-            return send_from_directory(views_dir, "index.html")
-        return jsonify({"service": "Zewail Pulse API", "status": "running"}), 200
-
-    _start_scheduler_if_enabled(app)
+    init_scheduler_extension(app)
     return app
 
 
@@ -165,9 +139,5 @@ if __name__ == "__main__":
         port=port,
         debug=application.config.get("DEBUG", False),
     )
-
-# =========================================================================
-# [B1A-01 / B1B-01] BONUS 1A & 1B Slot (Dedicated Branch: bonus/blueprints-app-factory):
-# =========================================================================
 
 

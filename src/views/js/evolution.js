@@ -1,14 +1,100 @@
 /* =========================================================================
- * [B2-04] BONUS 2 (+1.0 Grade): View JS for SRS v2.0 Evolution (PROPOSED FR-21..25)
- * Dedicated Branch: bonus/req-evolution
- * STATUS: [PROPOSED — CONFIRM OR REPLACE BEFORE IMPLEMENTING]
- * =========================================================================
- * What needs to be built here (once FR-21..FR-25 are confirmed):
- * 1. FR-21 (event-details.html): Show "Join Waitlist" / queue position badge when event is Full.
- * 2. FR-22 (event-details.html): Interactive 1–5 star rating picker + review feed + avg rating badge.
- * 3. FR-23 (proposals.html / proposals.js): Add "Edit / Resubmit" button on PENDING, REJECTED, and
- *    WITHDRAWN cards to prefill the form, pass excludeProposalId to check-conflict, and PUT update.
- * 4. FR-24 (club-portal.html): Budget spending category bars & low-balance threshold warning banner.
- * 5. FR-25 (dashboard.html): Personalized Recommendations widget with strategy selector pill
- *    (By My Major / By My Clubs / Trending).
+ * [B2-04] BONUS 2: View JS for SRS v2.0 Evolution
+ * - FR-25 (Omar Ashraf): Strategy-Powered Personalized Event Recommendations widget.
+ * - FR-21..FR-24: Teammate placeholder notes preserved below.
+ * ========================================================================= */
+
+(() => {
+  const STRATEGY_LABELS = {
+    major: "By My Major",
+    club: "By My Clubs",
+    popularity: "Trending",
+  };
+
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = value == null ? "" : String(value);
+    return div.innerHTML;
+  }
+
+  function updateStrategyButtons(activeStrategy) {
+    const badge = document.getElementById("recActiveStrategyBadge");
+    if (badge) {
+      badge.textContent = STRATEGY_LABELS[activeStrategy] || activeStrategy;
+    }
+
+    document.querySelectorAll("[data-rec-strategy]").forEach((btn) => {
+      const isSelected = btn.getAttribute("data-rec-strategy") === activeStrategy;
+      btn.className = isSelected
+        ? "px-3 py-1 rounded-full text-xs font-semibold bg-primary text-on-primary transition-colors"
+        : "px-3 py-1 rounded-full text-xs font-semibold bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors";
+      btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+    });
+  }
+
+  function renderRecommendations(items) {
+    const list = document.getElementById("recommendedEventsList");
+    if (!list) return;
+
+    if (!Array.isArray(items) || items.length === 0) {
+      list.innerHTML = `<p class="font-body-sm text-on-surface-variant">No upcoming approved events to recommend yet.</p>`;
+      return;
+    }
+
+    list.innerHTML = items
+      .slice(0, 4)
+      .map((ev) => {
+        const venue = [ev.buildingName, ev.roomNumber].filter(Boolean).join(" ") || "Campus TBA";
+        return `
+          <a href="event-details.html?id=${encodeURIComponent(ev.eventID)}"
+             class="block p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-caption text-[11px] font-semibold uppercase tracking-wide text-secondary">${escapeHtml(ev.category || "Event")}</span>
+              <span class="font-caption text-[11px] text-on-surface-variant">${escapeHtml(ev.eventDate || "")}</span>
+            </div>
+            <p class="font-title-sm font-semibold text-primary mt-0.5">${escapeHtml(ev.title)}</p>
+            <p class="font-caption text-on-surface-variant mt-0.5">${escapeHtml(ev.recommendationReason || venue)}</p>
+          </a>`;
+      })
+      .join("");
+  }
+
+  async function loadRecommendations(strategy = "major") {
+    const list = document.getElementById("recommendedEventsList");
+    if (!list) return;
+
+    updateStrategyButtons(strategy);
+    try {
+      const data = await window.apiRequest(
+        `/api/events/recommendations?strategy=${encodeURIComponent(strategy)}&limit=4`
+      );
+      renderRecommendations(data.recommendations || []);
+    } catch (err) {
+      list.innerHTML = `<p class="font-body-sm text-error">${escapeHtml(
+        err.message || "Could not load recommendations."
+      )}</p>`;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const panel = document.getElementById("recommendedEventsPanel");
+    if (!panel) return;
+
+    panel.querySelectorAll("[data-rec-strategy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.getAttribute("data-rec-strategy") || "major";
+        loadRecommendations(chosen);
+      });
+    });
+
+    loadRecommendations("major");
+  });
+})();
+
+/* =========================================================================
+ * Teammate [B2-04] Slots to wire later:
+ * - FR-21 (event-details.html): Waitlist join/leave + FIFO position badge.
+ * - FR-22 (event-details.html): 1–5 star feedback picker + reviews feed.
+ * - FR-23 (proposals.html / proposals.js): Edit & Resubmit PENDING/REJECTED/WITHDRAWN proposals.
+ * - FR-24 (club-portal.html): Budget spending categories & threshold alert banner.
  * ========================================================================= */

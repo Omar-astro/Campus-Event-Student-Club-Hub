@@ -1,14 +1,15 @@
 import re
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
-from src.db import DatabaseError, get_db_connection, write_transaction
+from src.repositories.base_repository import ConflictError
+from src.repositories.identity_repository import UserRepository
 
 _EMAIL_RE = re.compile(r"^[a-z0-9._%+-]+@zewailcity\.edu\.eg$")
 _STUDENT_ID_RE = re.compile(r"^202\d{6}$")
 _PASSWORD_HASHER = PasswordHasher()
+_user_repo = UserRepository()
 
 
 class UserDomainError(ValueError):
@@ -74,27 +75,11 @@ class User:
         if not isinstance(email, str) or not email.strip():
             return None
         cleaned = email.strip().lower()
-        conn = get_db_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM User WHERE email = ?",
-                (cleaned,),
-            ).fetchone()
-            return cls.from_row(row)
-        finally:
-            conn.close()
+        return cls.from_row(_user_repo.find_by_email(cleaned))
 
     @classmethod
     def findById(cls, user_id):
-        conn = get_db_connection()
-        try:
-            row = conn.execute(
-                "SELECT * FROM User WHERE userID = ?",
-                (user_id,),
-            ).fetchone()
-            return cls.from_row(row)
-        finally:
-            conn.close()
+        return cls.from_row(_user_repo.find_by_id(user_id))
 
     @classmethod
     def create_student_user(
@@ -121,46 +106,20 @@ class User:
         password_hash = cls.hash_password(raw_password)
 
         try:
-            with write_transaction() as conn:
-                cursor = conn.execute(
-                    "INSERT INTO User (email, passwordHash, role, isVerified) VALUES (?, ?, 'STUDENT', 1)",
-                    (clean_email, password_hash),
-                )
-                user_id = cursor.lastrowid
-                conn.execute(
-                    """
-                    INSERT INTO Student (
-                        studentID, userID, fullName, phoneNumber,
-                        major, cohortYear, bio, profilePicture
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        clean_student_id,
-                        user_id,
-                        clean_name,
-                        phoneNumber,
-                        major,
-                        cohortYear,
-                        bio,
-                        profilePicture,
-                    ),
-                )
-                row = conn.execute(
-                    "SELECT * FROM User WHERE userID = ?",
-                    (user_id,),
-                ).fetchone()
-                return cls.from_row(row)
-        except (sqlite3.IntegrityError, DatabaseError) as exc:
-            cause = exc.__cause__ if isinstance(exc, DatabaseError) else exc
-            if isinstance(cause, sqlite3.IntegrityError):
-                msg = str(cause).lower()
-                if "user.email" in msg or "email" in msg:
-                    raise UserDomainError("Email is already registered.") from exc
-                if "student.studentid" in msg or "studentid" in msg:
-                    raise UserDomainError("Student ID is already registered.") from exc
-                raise UserDomainError("Account already exists.") from exc
-            raise
-            raise UserDomainError("Could not create student user due to a constraint error.") from exc
+            row = _user_repo.create_student_with_user(
+                email=clean_email,
+                password_hash=password_hash,
+                student_id=clean_student_id,
+                full_name=clean_name,
+                phone_number=phoneNumber,
+                major=major,
+                cohort_year=cohortYear,
+                bio=bio,
+                profile_picture=profilePicture,
+            )
+            return cls.from_row(row)
+        except ConflictError as exc:
+            raise UserDomainError(str(exc)) from exc
 
     def verifyPassword(self, raw_password):
         if not isinstance(raw_password, str) or not self.passwordHash:
@@ -187,41 +146,21 @@ class User:
         if self.failedAttempts >= 5:
             self.lockedUntil = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
 
-        with write_transaction() as conn:
-            conn.execute(
-                "UPDATE User SET failedAttempts = ?, lockedUntil = ? WHERE userID = ?",
-                (self.failedAttempts, self.lockedUntil, self.userID),
-            )
-            if self.failedAttempts >= 5:
-                try:
-                    from src.models.audit_log import AuditLog
-
-                    AuditLog.record(
-                        user_id=self.userID,
-                        action_type="LOCKOUT",
-                        target_entity=f"User:{self.userID}",
-                        details="Account locked for 15 minutes after 5 failed login attempts.",
-                        ip_address=ip_address,
-                        conn=conn,
-                    )
-                except ImportError:
-                    pass
+        _user_repo.increment_failed_attempts(
+            user_id=self.userID,
+            failed_attempts=self.failedAttempts,
+            locked_until=self.lockedUntil,
+            record_lockout_audit=(self.failedAttempts >= 5),
+            ip_address=ip_address,
+        )
 
     def resetFailedAttempts(self):
         self.failedAttempts = 0
         self.lockedUntil = None
-        with write_transaction() as conn:
-            conn.execute(
-                "UPDATE User SET failedAttempts = 0, lockedUntil = NULL WHERE userID = ?",
-                (self.userID,),
-            )
+        _user_repo.reset_failed_attempts(self.userID)
 
     def updatePassword(self, new_raw_password):
         new_hash = self.hash_password(new_raw_password)
         self.passwordHash = new_hash
-        with write_transaction() as conn:
-            conn.execute(
-                "UPDATE User SET passwordHash = ? WHERE userID = ?",
-                (new_hash, self.userID),
-            )
+        _user_repo.update_password(self.userID, new_hash)
 

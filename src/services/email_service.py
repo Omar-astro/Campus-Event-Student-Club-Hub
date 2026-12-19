@@ -1,68 +1,37 @@
-import logging
-import smtplib
-from email.message import EmailMessage
 from flask import current_app, has_app_context
 
 from src.config import get_config
-
-logger = logging.getLogger(__name__)
+from src.patterns.notification_adapter import (
+    NotificationAdapter,
+    build_notification_adapter,
+)
 
 
 class EmailService:
-    @staticmethod
-    def _get_smtp_settings():
+    _injected_adapter: NotificationAdapter | None = None
+
+    @classmethod
+    def set_adapter(cls, adapter: NotificationAdapter | None) -> None:
+        """Inject or clear a custom NotificationAdapter instance."""
+        cls._injected_adapter = adapter
+
+    @classmethod
+    def get_adapter(cls) -> NotificationAdapter:
+        """Resolve adapter from explicit injection, app.extensions, or active config."""
+        if cls._injected_adapter is not None:
+            return cls._injected_adapter
         if has_app_context():
-            cfg = current_app.config
-            return (
-                cfg.get("SMTP_HOST", "smtp.gmail.com"),
-                int(cfg.get("SMTP_PORT", 587)),
-                bool(cfg.get("SMTP_USE_TLS", True)),
-                cfg.get("SMTP_USER", ""),
-                cfg.get("SMTP_PASSWORD", ""),
-                bool(cfg.get("TESTING", False)),
-            )
-        cfg = get_config()
-        return (
-            cfg.SMTP_HOST,
-            int(cfg.SMTP_PORT),
-            bool(cfg.SMTP_USE_TLS),
-            cfg.SMTP_USER,
-            cfg.SMTP_PASSWORD,
-            bool(getattr(cfg, "TESTING", False)),
-        )
+            ext_state = current_app.extensions.get("zewail_pulse") or {}
+            app_adapter = ext_state.get("notification_adapter")
+            if app_adapter is not None:
+                return app_adapter
+            return build_notification_adapter(current_app.config)
+        return build_notification_adapter(get_config())
 
     @classmethod
     def send_email(cls, to_email, subject, body):
-        host, port, use_tls, user, password, testing = cls._get_smtp_settings()
-
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = user or "noreply@zewailcity.edu.eg"
-        msg["To"] = to_email
-        msg.set_content(body)
-
-        if testing or not host or not user or not password:
-            logger.info("[Mock Email] To: %s | Subject: %s", to_email, subject)
-            return {
-                "status": "mocked",
-                "to": to_email,
-                "subject": subject,
-                "body": body,
-            }
-
-        with smtplib.SMTP(host, port, timeout=10) as server:
-            server.ehlo()
-            if use_tls:
-                server.starttls()
-                server.ehlo()
-            server.login(user, password)
-            server.send_message(msg)
-
-        return {
-            "status": "sent",
-            "to": to_email,
-            "subject": subject,
-        }
+        adapter = cls.get_adapter()
+        return adapter.send(to_email, subject, body)
 
     @classmethod
     def send_password_reset_email(cls, to_email, reset_url):
@@ -151,10 +120,4 @@ send_membership_decision_email = EmailService.send_membership_decision_email
 send_proposal_decision_email = EmailService.send_proposal_decision_email
 send_charter_decision_email = EmailService.send_charter_decision_email
 send_announcement_email = EmailService.send_announcement_email
-
-# =========================================================================
-# [B1D-02] BONUS 1D Slot (Dedicated Branch: bonus/design-patterns):
-# - Refactor EmailService.send_email() to delegate through NotificationAdapter
-#   (SMTPNotificationAdapter / MockNotificationAdapter) from src/patterns/notification_adapter.py.
-# =========================================================================
 
