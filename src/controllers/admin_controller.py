@@ -64,7 +64,8 @@ def _require_feedback(data, field_name, label):
 def _error_response(exc, default_status=400):
     status = getattr(exc, "status_code", None)
     if status is None:
-        status = 404 if isinstance(exc, LookupError) else default_status
+        is_not_found = isinstance(exc, LookupError) and not isinstance(exc, (KeyError, IndexError))
+        status = 404 if is_not_found else default_status
     return jsonify({"error": str(exc)}), status
 
 
@@ -360,7 +361,7 @@ def approve_charter(charter_id):
             result = model.approve(charter_id, admin["adminID"], admin["userID"], request.remote_addr)
             charter = result["charter"]
             club = result["club"]
-            membership = result["membership"]
+            membership = result.get("membership")
         else:
             charter, club, membership = _approve_charter_tx(charter_id, admin, request.remote_addr)
 

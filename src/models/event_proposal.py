@@ -10,6 +10,8 @@ VALID_STATUSES = {"PENDING", "APPROVED", "REJECTED", "WITHDRAWN"}
 class VenueConflictError(Exception):
     """Venue/time slot is already taken (HTTP 409). Carries conflicts + suggested slots."""
 
+    status_code = 409
+
     def __init__(self, conflicts, suggested_slots):
         super().__init__("Venue is not available for the requested time slot")
         self.conflicts = conflicts
@@ -19,9 +21,13 @@ class VenueConflictError(Exception):
 class ConflictError(Exception):
     """Proposal was already decided/withdrawn (HTTP 409)."""
 
+    status_code = 409
+
 
 class ProposalNotFoundError(LookupError):
     """Proposal does not exist (HTTP 404)."""
+
+    status_code = 404
 
 
 class EventProposal:

@@ -16,6 +16,8 @@ _EMAIL_LOCAL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+$")
 class CharterNotFoundError(LookupError):
     """Charter request does not exist (HTTP 404)."""
 
+    status_code = 404
+
 
 class ClubCharterRequest:
     _SELECT = """
@@ -266,7 +268,7 @@ class ClubCharterRequest:
                 raise ConflictError("A club with this name already exists")
             club_id = club_cursor.lastrowid
 
-            conn.execute(
+            mem_cursor = conn.execute(
                 """
                 INSERT INTO Membership
                     (student_id, club_id, officerRoleTitle, committeeAssigned, status, joinDate)
@@ -274,6 +276,7 @@ class ClubCharterRequest:
                 """,
                 (charter["founder_id"], club_id),
             )
+            membership_id = mem_cursor.lastrowid
 
             conn.execute(
                 "UPDATE ClubCharterRequest SET status = 'APPROVED', admin_id = ? WHERE charterID = ?",
@@ -296,8 +299,20 @@ class ClubCharterRequest:
                 "recruitmentStatus": "CLOSED",
                 "presidentID": charter["founder_id"],
             }
+            membership = {
+                "membershipID": membership_id,
+                "student_id": charter["founder_id"],
+                "club_id": club_id,
+                "officerRoleTitle": "President",
+                "committeeAssigned": "Executive Board",
+                "status": "ACTIVE",
+            }
 
-        return {"charter": ClubCharterRequest.getById(charter_id), "club": club}
+        return {
+            "charter": ClubCharterRequest.getById(charter_id),
+            "club": club,
+            "membership": membership,
+        }
 
     @staticmethod
     def _decide_with_feedback(charter_id, admin_id, admin_user_id, feedback,
@@ -316,7 +331,7 @@ class ClubCharterRequest:
             AuditLog.record(
                 admin_user_id,
                 action_type,
-                f"Charter:{charter_id}",
+                f"ClubCharterRequest:{charter_id}",
                 details=feedback,
                 ip_address=ip_address,
                 conn=conn,
