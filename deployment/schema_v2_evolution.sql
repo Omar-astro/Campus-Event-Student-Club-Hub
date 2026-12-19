@@ -1,0 +1,38 @@
+-- =========================================================================
+-- [B2-01] BONUS 2 (+1.0 Grade): Additive Schema for SRS v2.0 (FR-21..FR-25)
+-- Dedicated Branch: bonus/req-evolution
+-- STATUS: [PROPOSED — CONFIRM OR REPLACE FR-21..FR-25 BEFORE IMPLEMENTING]
+-- =========================================================================
+-- Additive migration tables/columns for the 5 proposed post-release FRs:
+--
+-- 1. FR-21 (Event Waitlist & Automatic Seat Promotion):
+--    CREATE TABLE IF NOT EXISTS EventWaitlist (
+--        waitlistID INTEGER PRIMARY KEY AUTOINCREMENT,
+--        student_id TEXT NOT NULL REFERENCES Student(studentID) ON DELETE CASCADE,
+--        event_id INTEGER NOT NULL REFERENCES Event(eventID) ON DELETE CASCADE,
+--        joinedAt TEXT NOT NULL DEFAULT (datetime('now')),
+--        status TEXT NOT NULL DEFAULT 'WAITING'
+--            CHECK (status IN ('WAITING', 'PROMOTED', 'CANCELLED')),
+--        UNIQUE(student_id, event_id)
+--    );
+--    CREATE INDEX IF NOT EXISTS idx_waitlist_event_fifo
+--        ON EventWaitlist(event_id, status, joinedAt, waitlistID);
+--
+-- 2. FR-22 (Post-Event Attendee Ratings & Feedback):
+--    CREATE TABLE IF NOT EXISTS EventFeedback (
+--        feedbackID INTEGER PRIMARY KEY AUTOINCREMENT,
+--        student_id TEXT NOT NULL REFERENCES Student(studentID) ON DELETE CASCADE,
+--        event_id INTEGER NOT NULL REFERENCES Event(eventID) ON DELETE CASCADE,
+--        rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+--        comment TEXT CHECK (comment IS NULL OR length(comment) <= 500),
+--        submittedAt TEXT NOT NULL DEFAULT (datetime('now')),
+--        UNIQUE(student_id, event_id)
+--    );
+--
+-- 3. FR-24 (Club Budget Category Analytics & Threshold Alerts):
+--    Add optional spendingCategory column to BudgetEntry (Equipment, Catering,
+--    Venue, Marketing, Operations, Other) and budgetAlertThreshold REAL to Club.
+--
+-- (FR-23 Calendar .ics / Attendance .csv Export and FR-25 Strategy-Powered
+--  Event Recommendations require no new tables.)
+-- =========================================================================

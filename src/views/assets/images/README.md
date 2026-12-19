@@ -1,12 +1,6 @@
-<!-- =========================================================================
-Zewail Pulse — View Image Assets Directory
-========================================================================= -->
+# Zewail Pulse — View Image Assets
 
-<!-- [PH-29] Brand Logo & Dynamic Uploaded Image Assets
-What needs to be configured here:
-- Static brand logo retained: src/views/assets/images/zewail-pulse-logo.png.
-- Hardcoded demo student portraits and sample club photos were intentionally excluded.
-- Dynamic student avatars (< 2MB JPG/PNG per FR-03) and event/club images must be
-  loaded from the backend /uploads/ endpoint or seeded placeholder URLs, with a clean
-  default fallback icon/initials badge when profilePicture is NULL.
--->
+- **Brand Logo:** `src/views/assets/images/zewail-pulse-logo.png` is the static brand logo used across all views.
+- **Dynamic User & Content Images:** Hardcoded demo portraits and sample club photos are excluded. Student avatars (`< 2MB` JPG/PNG per FR-03) and event/club images are loaded dynamically from the backend `/uploads/` endpoint (or seeded placeholder URLs).
+- **Fallback Behavior:** When `profilePicture` is `NULL`, views render a default icon or initials badge.
+

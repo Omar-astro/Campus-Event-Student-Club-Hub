@@ -50,7 +50,6 @@
           <a aria-current="page" class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full shadow-sm" href="clubs.html">Club Directory</a>
         </nav>
       </div>
-      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
       <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
     </div>
   </header>
@@ -61,6 +60,7 @@
         <div class="max-w-3xl">
           <h1 class="font-headline-xl text-headline-xl md:text-display-sm text-primary font-extrabold">Student Organizations &amp; Clubs Directory</h1>
           <p class="font-body-lg text-on-surface-variant mt-2">Discover recognized student chapters and apply for membership (FR-09).</p>
+          <!-- [P5-27a] Add "Found a Club (Submit Charter)" CTA link to charter.html (FR-18) -->
         </div>
         <div class="flex items-center gap-space-md p-space-sm bg-surface-container-lowest rounded-xl shadow-sm" id="clubMetricsBar">
           <div class="px-space-md py-space-xs"><span class="block font-headline-md font-bold text-primary" id="sanctionedCount">0</span><span class="font-caption text-on-surface-variant uppercase">Sanctioned</span></div>
@@ -69,16 +69,6 @@
         </div>
       </div>
 
-      <!-- [PH-66] Search, Category Filter Pills & Dynamic Club Directory Cards Grid (FR-09)
-           What needs to be built here:
-           - Wire #clubSearchInput and #filterPillsContainer (All, ENGINEERING, SCIENCE, ARTS, COMMUNITY)
-             to GET /api/clubs?category=...&q=...
-           - Render club cards dynamically into #clubsGrid showing logo, category, mission excerpt, President,
-             Faculty Advisor, active member count, recruitmentStatus badge (OPEN, BY_APPLICATION, CLOSED),
-             and route to club-portal.html?id=... (active member/officer) or club-showcase.html?id=... (non-member).
-           - Render empty category message when 0 clubs match (UC-09 Ext 3a).
-           - Note: Club Charter Application modal (FR-18) is deferred to Phase 5.
-      -->
       <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-md bg-surface-container-lowest p-3 rounded-2xl shadow-sm">
         <div class="relative flex-1">
           <span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[22px]">search</span>
@@ -95,7 +85,7 @@
     </section>
 
     <section class="w-full max-w-[1440px] mx-auto px-margin pb-space-xl">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter items-stretch" id="clubsGrid"><!-- [PH-66] Dynamic Club Cards injected by js/clubs.js --></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter items-stretch" id="clubsGrid"></div>
     </section>
   </main>
 

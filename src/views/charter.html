@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Zewail Pulse - Found a Club (Charter Portal)</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#faf8ff] text-[#131b2e] antialiased min-h-screen flex flex-col">
+  <!-- =========================================================================
+  [P5-25] View: Club Charter Application Portal — "Found a Club" (FR-18)
+  Owner: Abdelrahman Rabee (202400911) | Branch: feature/p5-proposals-charters-nfr
+  =========================================================================
+  What needs to be built here (matching Zewail Pulse Tailwind design tokens & 360px responsive layout):
+  1. Shared Top Navigation Bar (same header structure + #globalHeaderControls).
+  2. Hero Banner explaining the Zewail City Student Organization Chartering Process.
+  3. Charter Packet Submission Form (#charterApplicationForm):
+     - Proposed Club Name (#proposedClubName, max 80 chars) + live uniqueness indicator badge
+       (#clubNameAvailabilityBadge) backed by GET /api/charters/check-name?name=...
+     - Category select (#charterCategory): ENGINEERING, SCIENCE, ARTS, COMMUNITY.
+     - Mission Statement textarea (#charterMission).
+     - Founding Constitution Document URL (#constitutionDocUrl, validated http/https URL).
+     - Faculty Advisor Name (#advisorName) & Institutional Advisor Email (#advisorEmail, @zewailcity.edu.eg).
+     - Submit Charter button (#submitCharterBtn) -> POST /api/charters.
+  4. My Submitted Charters Tracker (#myChartersList):
+     - Lists founder's submissions from GET /api/charters/mine with status badges
+       (PENDING, APPROVED, REVISION_REQUESTED, REJECTED), admin feedbackNotes, and an inline
+       "Edit & Resubmit" modal/form for REVISION_REQUESTED packets (PUT /api/charters/<id>).
+  5. Shared Toast Notification (#toastNotification).
+  ========================================================================= -->
+  <script src="js/api-client.js"></script>
+  <script src="js/charter.js"></script>
+</body>
+</html>

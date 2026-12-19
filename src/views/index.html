@@ -1,8 +1,3 @@
-<!-- =========================================================================
-Zewail Pulse — Root Entry Page Template (Matches login.html)
-========================================================================= -->
-<!-- [PH-31] [PH-32] [PH-33] Entry point matching src/views/login.html.
-     Serve login.html (or redirect to login.html / dashboard.html if authenticated session exists). -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,11 +5,21 @@ Zewail Pulse — Root Entry Page Template (Matches login.html)
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <link href="css/styles.css" rel="stylesheet"/>
-  <!-- [PH-30] [PH-34] Redirect / mount login.html shell or check active session via GET /api/auth/me -->
 </head>
 <body class="bg-surface font-body-md text-on-surface min-h-screen flex items-center justify-center">
   <main class="p-8 text-center">
     <p>Zewail Pulse Entry — load <a href="login.html">login.html</a> or redirect to <a href="dashboard.html">dashboard.html</a> when authenticated.</p>
   </main>
+  <script src="js/api-client.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await window.apiRequest("/api/auth/me", { method: "GET" });
+        window.location.replace("dashboard.html");
+      } catch (_err) {
+        window.location.replace("login.html");
+      }
+    });
+  </script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+# =========================================================================
+# [B3-02] BONUS 3 (+1.0 Grade): Coverage Configuration for pytest-cov (>= 80%)
+# Owner: Omar Ashraf (202400725) | Dedicated Branch: bonus/integration-coverage
+# =========================================================================
+# Activate by running:
+#   python -m pytest -v --cov=src/controllers --cov=src/repositories \
+#     --cov-report=term-missing --cov-fail-under=80
+# =========================================================================
+
+[run]
+source =
+    src/controllers
+    src/repositories
+omit =
+    */__init__.py
+
+[report]
+show_missing = True
+skip_empty = True
+fail_under = 80

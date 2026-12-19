@@ -1,0 +1,20 @@
+# =========================================================================
+# [P5-37a] Containerization: .dockerignore
+# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
+# =========================================================================
+# Exclude local dev artifacts, git history, caches, local DB/secrets & PDFs from Docker build context:
+# .git
+# .github
+# .venv
+# venv
+# __pycache__
+# *.pyc
+# .pytest_cache
+# .coverage
+# htmlcov
+# deployment/.env
+# .env
+# deployment/*.db
+# docs/
+# uploads/
+# =========================================================================

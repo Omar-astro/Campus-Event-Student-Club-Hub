@@ -72,3 +72,13 @@ All deliverables and formal project documentation are located in the [`docs/`](.
 - [Requirements Specification (SRS)](./docs/)
 - [Design Document & Architecture](./docs/)
 - [Testing Evidence & QA Reports](./docs/)
+
+<!-- =========================================================================
+[P5-44] Phase 5 Root README.md Update Checklist (Omar Ashraf)
+What needs to be updated here before final submission (Course Project Spec pp. 12–13):
+1. Fix Team Members table (Omar Ashraf 202400725, Ahmad Magdy 202400517, Abdelrahman Rabee 202400911 — remove "Member 3/4" placeholders).
+2. Update Repository Structure tree to include Dockerfile, docker-compose.yml, .github/workflows/ci.yml, and src/services/ (+ src/repositories/ & src/patterns/ if Bonus claimed).
+3. Replace placeholder Setup & Running Instructions with real local Python/venv, Docker (`docker build` / `docker run`), and `python -m pytest -v` commands.
+4. Link directly to actual PDF filenames in `docs/` (`CSAI203_SRS_Team17_202400725.pdf`, `CSAI203_Design_Document_Team17.pdf`, `CSAI203_Phase4_202400725.pdf`, `CSAI203_FinalReport_Team17_202400725.pdf`).
+========================================================================= -->
+

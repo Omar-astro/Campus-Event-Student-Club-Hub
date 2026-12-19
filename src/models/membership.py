@@ -47,8 +47,6 @@ class Membership:
             conn.close()
 
 
-   #### [PH-59] Apply to join a club (FR-10)
-
     @staticmethod
     def apply(student_id, club_id, committee_preference, statement):
         pref = (committee_preference or "").strip()
@@ -88,8 +86,6 @@ class Membership:
             row = conn.execute("SELECT * FROM Membership WHERE membershipID = ?", (cur.lastrowid,)).fetchone()
             return dict(row)
 
-
-        # [PH-60] Officer check, pending queue & atomic review decision (FR-11, NFR-5)
 
     @staticmethod
     def isOfficer(student_id, club_id):
@@ -172,8 +168,6 @@ class Membership:
             updated["clubName"] = row["clubName"]
             return updated
 
-
-        # [PH-61] Member departure, offboarding & leadership handover (FR-12)
 
     @staticmethod
     def leave(student_id, club_id):

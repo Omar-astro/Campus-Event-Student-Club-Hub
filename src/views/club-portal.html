@@ -51,7 +51,6 @@
           <a class="px-space-md py-space-xs bg-primary-container text-on-primary font-semibold rounded-full" href="clubs.html">Club Directory</a>
         </nav>
       </div>
-      <!-- [PH-30] Universal Search, Notification Bell Dropdown & User Profile Menu -->
       <div class="flex items-center gap-space-md flex-1 justify-end" id="globalHeaderControls"></div>
     </div>
   </header>
@@ -59,24 +58,11 @@
   <main class="w-full pt-24 pb-space-xl flex-1">
     <div class="max-w-[1440px] mx-auto px-margin flex flex-col gap-space-xl">
 
-      <!-- [PH-68] Member Portal Header, FR-11 Officer Review Queue & FR-12 Offboarding / Leadership Handover
-           What needs to be built here:
-           - Hydrate #portalClubTitle, #portalMemberRoleBadge, and #portalActiveMembersCount from GET /api/clubs/:clubId
-             (removing all hardcoded Zewail Robotics Club / Eurobot / budget / member names).
-           - Officer Review Queue (#officerQueueSection, visible to officers per FR-11):
-             fetch GET /api/clubs/:clubId/applications, render pending applicant cards, wire Approve / Reject
-             (with optional reviewNote feedback dialog) to PATCH /api/memberships/:id/decision, handling 409 conflicts.
-           - Member Roster & Offboarding / Handover (#portalRosterList, FR-12):
-             list active members & officers; President sees Offboard & Transfer Leadership controls
-             calling POST /api/clubs/:id/offboard/:studentId and POST /api/clubs/:id/handover.
-           - Leave Club Modal (#leaveClubModal, FR-12): calls POST /api/clubs/:id/leave and displays 409 alert if sole officer.
-           - Note: Club Announcements & Budget Ledger (FR-13), Q&A Forum (FR-14), and Event Proposals (FR-16) are deferred to Phase 5.
-      -->
       <section class="bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
         <div>
-          <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="portalMemberRoleBadge"><!-- [PH-68] Active Member / Officer Role --></span>
-          <h1 class="font-headline-xl font-bold text-primary mt-2" id="portalClubTitle"><!-- [PH-68] Club Name --></h1>
-          <p class="font-caption text-on-surface-variant" id="portalActiveMembersCount"><!-- [PH-68] Active member count --></p>
+          <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm font-semibold" id="portalMemberRoleBadge"></span>
+          <h1 class="font-headline-xl font-bold text-primary mt-2" id="portalClubTitle"></h1>
+          <p class="font-caption text-on-surface-variant" id="portalActiveMembersCount"></p>
         </div>
         <div class="flex flex-wrap items-center gap-space-sm">
           <button class="hidden px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-sm font-semibold" id="openHandoverModalBtn" type="button">Transfer Leadership (FR-12)</button>
@@ -88,22 +74,40 @@
         <section class="lg:col-span-7 flex flex-col gap-space-lg">
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="officerQueueSection">
             <h2 class="font-headline-lg font-bold text-primary">Officer Membership Review Queue (FR-11)</h2>
-            <div class="flex flex-col gap-space-md" id="pendingApplicationsList"><!-- [PH-68] Dynamic pending applications with Approve / Reject buttons --></div>
+            <div class="flex flex-col gap-space-md" id="pendingApplicationsList"></div>
           </div>
-          <!-- Phase 5 Placeholder Note: Official Notices & Budget Ledger (FR-13), Internal Forum (FR-14), Propose Event (FR-16) scheduled for Phase 5 -->
+
+          <!-- =========================================================================
+          [P5-15] Phase 5 Club Portal Officer & Treasurer Workspace Slots (FR-13, FR-14, FR-15, FR-16)
+          Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
+          Add here:
+          1. Announcements Composer & Feed (#clubAnnouncementsSection — FR-13):
+             - Draft title, body, "Pin to Top" toggle; list with Pin/Unpin & Delete buttons.
+          2. Itemized Club Budget Ledger (#clubBudgetSection — FR-13):
+             - Derived balance KPI cards (Total Allocations, Total Expenses, Derived Balance).
+             - Treasurer-only Add Entry form (ALLOCATION / EXPENSE, amount > 0, description, date)
+               + low-balance warning banner (UC-17 Ext 4a).
+             - [B2-04] Optional Bonus 2 slot: FR-24 Budget Category Analytics & Threshold Alert.
+          3. Q&A Officer Response Queue (#officerQaSection — FR-14):
+             - Unanswered & answered inquiries with reply textarea and "Mark as Resolved" toggle.
+          4. Showcase Branding & Recruitment Settings (#clubSettingsSection — FR-15):
+             - Edit mission, vision, meetingSchedule, contactEmail; Banner upload (<2MB JPG/PNG);
+               Recruitment toggle (OPEN / BY_APPLICATION / CLOSED).
+          5. Quick Link Button to Event Proposals & Venue Checker (proposals.html?club_id=<id> — FR-16).
+          Include <script src="js/club-content.js"></script> before </body> once wired.
+          ========================================================================= -->
         </section>
 
         <aside class="lg:col-span-5 flex flex-col gap-space-lg">
           <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
             <h3 class="font-headline-md font-bold text-primary">Executive &amp; Member Roster (FR-12)</h3>
-            <div class="flex flex-col gap-space-sm" id="portalRosterList"><!-- [PH-68] Dynamic club members & offboard controls --></div>
+            <div class="flex flex-col gap-space-sm" id="portalRosterList"></div>
           </div>
         </aside>
       </div>
     </div>
   </main>
 
-  <!-- Leave Club Modal (FR-12) -->
   <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="leaveClubModal">
     <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
       <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
@@ -111,7 +115,7 @@
         <button id="closeModalCross" type="button"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="p-space-lg">
-        <p class="font-body-md text-on-surface" id="leaveClubPrompt"><!-- [PH-68] Confirm leaving club (sole officer blocked by backend) --></p>
+        <p class="font-body-md text-on-surface" id="leaveClubPrompt"></p>
       </div>
       <div class="p-space-lg bg-surface-container-low flex justify-end gap-space-sm">
         <button class="px-space-md py-2 rounded-xl bg-surface-container-lowest text-on-surface-variant" id="cancelModalBtn" type="button">Cancel</button>
@@ -120,7 +124,6 @@
     </div>
   </div>
 
-  <!-- Leadership Handover Modal (FR-12) -->
   <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="handoverModal">
     <div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden">
       <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
@@ -128,7 +131,7 @@
         <button id="closeHandoverModalBtn" type="button"><span class="material-symbols-outlined">close</span></button>
       </div>
       <form class="p-space-lg flex flex-col gap-space-md" id="handoverForm">
-        <select class="w-full h-11 px-space-md bg-surface-container-low rounded-lg" id="successorMemberSelect" required=""><!-- [PH-68] Active successor options --></select>
+        <select class="w-full h-11 px-space-md bg-surface-container-low rounded-lg" id="successorMemberSelect" required=""></select>
         <button class="w-full py-2.5 rounded-full bg-primary text-on-primary font-semibold" type="submit">Confirm Leadership Transfer</button>
       </form>
     </div>
@@ -139,7 +142,6 @@
     <div class="flex flex-col"><span class="font-title-sm font-semibold" id="toastTitle"></span><span class="font-body-sm text-primary-fixed-dim" id="toastMessage"></span></div>
   </div>
 
-  <!-- [PH-30] & [PH-69] Wire external JS modules here once implemented: -->
        <script src="js/api-client.js"></script>
        <script src="js/clubs.js"></script> 
 </body>
