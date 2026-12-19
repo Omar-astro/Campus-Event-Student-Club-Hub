@@ -7,7 +7,13 @@ Simple pytest checks for SRS NFR-2 (Hashing, Lockout, RBAC, SQLi, Uploads, Confi
 import io
 import sqlite3
 from src.config import ProductionConfig
-from tests.conftest import login_as
+
+
+def login_as(client, email, password):
+    return client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password},
+    )
 
 
 def test_nfr2_password_hashing_and_no_plaintext_in_db(client, temp_db):
@@ -75,9 +81,9 @@ def test_nfr2_sql_injection_defense(client):
     assert client.get(f"/api/clubs?q={sqli}").status_code == 200
     assert client.get(f"/api/events?q={sqli}").status_code == 200
 
-    # NOTE FOR TEAMMATES (Abdelrahman - [P5-22] CharterController):
-    # /api/charters/check-name is not implemented yet.
-    # Once charter_controller.py is merged, test SQLi on ?name=' OR '1'='1 there too.
+    charter_res = client.get(f"/api/charters/check-name?name={sqli}")
+    if charter_res.status_code != 404:
+        assert charter_res.status_code == 200
 
 
 def test_nfr2_file_upload_sanitization(client):

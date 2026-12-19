@@ -213,6 +213,12 @@ async function setupPortalPage() {
       }
     });
 
+    const proposalsLink = document.getElementById("openProposalsLink");
+    if (proposalsLink) {
+      proposalsLink.href = `proposals.html?club_id=${encodeURIComponent(clubId)}`;
+      proposalsLink.classList.remove("hidden");
+    }
+
     document.getElementById("portalEditMission").value = combinedText;
 
     // Split saved "time   place" back into Time & Place inputs if present

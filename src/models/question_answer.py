@@ -158,7 +158,7 @@ class QuestionAnswer:
     @staticmethod
     def listAllForModeration(include_hidden=True, club_id=None):
         sql = """
-            SELECT q.*, s.fullName AS studentName, c.name AS clubName
+            SELECT q.*, s.fullName AS studentName, s.fullName AS askerName, c.name AS clubName
             FROM QuestionAnswer q
             JOIN Student s ON s.studentID = q.student_id
             JOIN Club c ON c.clubID = q.club_id
