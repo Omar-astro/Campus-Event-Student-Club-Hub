@@ -1,4 +1,4 @@
-/[P5-24] View JS: Event Proposals & Real-Time Venue Conflict Checker (FR-16)*/
+/*[P5-24] View JS: Event Proposals & Real-Time Venue Conflict Checker (FR-16)*/
 
 
 (function () {
