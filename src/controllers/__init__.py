@@ -11,6 +11,7 @@ _BLUEPRINTS = (
     ("src.controllers.proposal_controller", "proposal_bp"),
     ("src.controllers.charter_controller", "charter_bp"),
     ("src.controllers.admin_controller", "admin_bp"),
+    ("src.controllers.system_controller", "system_bp"),
 )
 
 

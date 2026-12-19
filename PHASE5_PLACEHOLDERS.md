@@ -99,7 +99,7 @@
 
 ### Bonus 1A: Project-Wide Modularization with Flask Blueprints (+0.5 Grade)
 - **Dedicated Branch:** `bonus/blueprints-app-factory`
-- **B1A-01** — [src/controllers/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/controllers/__init__.py) & [src/app.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/app.py) — Extract `/api/health`, `/uploads/*`, and `/` routes into a dedicated `system_bp` Blueprint so `src/app.py` has zero inline routes and all 11+ domain modules use modular Flask Blueprints.
+- **B1A-01** — [src/controllers/system_controller.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/controllers/system_controller.py), [src/controllers/__init__.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/controllers/__init__.py) & [src/app.py](file:///D:/Astronial/College/GitHub%20Projects/Campus-Event-Student-Club-Hub/src/app.py) — Extract `/api/health`, `/uploads/*`, `/favicon.ico`, and `/` routes into a dedicated `system_bp` Blueprint so `src/app.py` has zero inline routes and all 11+ domain modules use modular Flask Blueprints. (`✅`)
 
 ### Bonus 1B: Application Factory Pattern `create_app(config_name)` (+1.0 Grade)
 - **Dedicated Branch:** `bonus/blueprints-app-factory`
@@ -165,7 +165,7 @@
   - **Shared & DevOps:** Schema fixes, seed updates, app/blueprint registry, RBAC decorators, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.github/workflows/ci.yml`, root `README.md`.
   - **Placeholders:** `P5-01✅`, `P5-02✅`, `P5-03✅`, `P5-04✅`, `P5-05✅`, `P5-06✅`, `P5-29✅`, `P5-30✅`, `P5-31✅`, `P5-32✅`, `P5-33✅`, `P5-34✅`, `P5-35✅`, `P5-36✅`, `P5-37✅`, `P5-38✅`, `P5-44✅`.
 - **Bonus Branches & Ownership:**
-  - `bonus/blueprints-app-factory`: **1A** (`B1A-01`) & **1B** (`B1B-01` `src/extensions.py` + `create_app(config_name)`).
+  - `bonus/blueprints-app-factory`: **1A** (`B1A-01✅`) & **1B** (`B1B-01` `src/extensions.py` + `create_app(config_name)`).
   - `bonus/repository-pattern`: `B1C-01` (`BaseRepository`) & `B1C-02` (`identity_repository.py`).
   - `bonus/design-patterns`: `B1D-01` (Singleton `DatabaseManager`) & `B1D-02` (Adapter `NotificationAdapter`).
   - `bonus/req-evolution`: Proposed **FR-25** (Recommendations) + `Bonus_Design_v2` UML diagrams (`B2-06b`).

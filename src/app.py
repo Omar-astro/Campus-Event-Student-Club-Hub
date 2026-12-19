@@ -1,7 +1,7 @@
 import html
 import os
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 from src.config import get_config
@@ -113,45 +113,6 @@ def create_app(config_class=None) -> Flask:
         controllers.register_blueprints(app)
 
     _register_error_handlers(app)
-
-    @app.route("/api/health", methods=["GET"])
-    def health_check():
-        """Verify application and SQLite database connectivity."""
-        try:
-            conn = get_db_connection()
-            try:
-                conn.execute("SELECT 1;").fetchone()
-            finally:
-                conn.close()
-            return jsonify({"status": "ok", "database": "connected"}), 200
-        except DatabaseError:
-            return jsonify({"status": "error", "database": "unavailable"}), 503
-
-    @app.route("/uploads/<path:filename>", methods=["GET"])
-    def serve_upload(filename: str):
-        """Serve uploaded files safely from UPLOAD_FOLDER."""
-        return send_from_directory(
-            os.path.abspath(app.config["UPLOAD_FOLDER"]),
-            filename,
-        )
-
-    @app.route("/favicon.ico", methods=["GET"])
-    def serve_favicon():
-        """Serve the site logo as favicon to prevent browser 404 errors."""
-        logo_dir = os.path.join(views_dir, "assets", "images")
-        logo_file = "zewail-pulse-logo.png"
-        if os.path.exists(os.path.join(logo_dir, logo_file)):
-            return send_from_directory(logo_dir, logo_file, mimetype="image/png")
-        return "", 204
-
-    @app.route("/", methods=["GET"])
-    def serve_index():
-        """Serve the frontend SPA entry page if present."""
-        index_path = os.path.join(views_dir, "index.html")
-        if os.path.exists(index_path):
-            return send_from_directory(views_dir, "index.html")
-        return jsonify({"service": "Zewail Pulse API", "status": "running"}), 200
-
     _start_scheduler_if_enabled(app)
     return app
 
@@ -167,7 +128,8 @@ if __name__ == "__main__":
     )
 
 # =========================================================================
-# [B1A-01 / B1B-01] BONUS 1A & 1B Slot (Dedicated Branch: bonus/blueprints-app-factory):
+# [B1B-01] BONUS 1B Slot: Refactor create_app(config_name="development")
+# with src/extensions.py and zero global mutable state.
 # =========================================================================
 
 
