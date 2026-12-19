@@ -2,17 +2,24 @@
 # Placeholder: P5-11
 
 from flask import Blueprint, jsonify, request, session
-from src.controllers.auth_controller import require_club_officer
+from src.controllers.auth_controller import require_club_officer, require_student
 from src.models.announcement import Announcement
+from src.models.membership import Membership
 
 content_bp = Blueprint("content", __name__, url_prefix="/api")
 
 
 # ----------------------------------------------------------------------------
-# FR-13: Club Announcements & Pinning
+# FR-13: Club Announcements & Pinning (Enrolled ACTIVE members only)
 # ----------------------------------------------------------------------------
 @content_bp.route("/clubs/<int:club_id>/announcements", methods=["GET"])
+@require_student
 def list_announcements(club_id):
+    student_id = session.get("studentID")
+    membership = Membership.getStudentClubMembership(student_id, club_id)
+    if not membership or membership.get("status") != "ACTIVE":
+        return jsonify({"error": "Only enrolled club members can view announcements."}), 403
+
     announcements = Announcement.listByClub(club_id)
     return jsonify({"announcements": announcements, "count": len(announcements)}), 200
 

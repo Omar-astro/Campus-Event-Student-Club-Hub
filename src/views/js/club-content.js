@@ -1,6 +1,6 @@
 // ============================================================================
-// Zewail Pulse — Phase 5 Club Announcements & Budget Ledger (FR-13)
-// Placeholder: P5-16 (FR-14 Q&A & FR-15 Branding will be added next)
+// Zewail Pulse — Phase 5 Club Announcements, Budget & Mission/Vision (FR-13)
+// Placeholder: P5-16
 // ============================================================================
 
 function esc(value) {
@@ -40,39 +40,9 @@ async function callApi(url, options = {}) {
 }
 
 // ----------------------------------------------------------------------------
-// 1. Showcase Page: Public Announcements Feed (FR-13)
+// Club Portal: Mission/Vision, Enrolled Announcements & Budget Ledger
 // ----------------------------------------------------------------------------
-async function loadShowcaseAnnouncements(clubId) {
-  const list = document.getElementById("showcaseAnnouncementsList");
-  if (!list) return;
-
-  try {
-    const data = await callApi(`/api/clubs/${clubId}/announcements`);
-    const items = data.announcements || [];
-    if (items.length === 0) {
-      list.innerHTML = `<p class="text-sm text-on-surface-variant">No announcements posted yet.</p>`;
-      return;
-    }
-
-    list.innerHTML = items.map((a) => `
-      <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-1">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-bold text-primary">${a.isPinned ? "📌 " : ""}${esc(a.title)}</h3>
-          <span class="text-xs text-on-surface-variant">${esc(a.publishDate)}</span>
-        </div>
-        <p class="text-sm text-on-surface">${esc(a.content)}</p>
-        <span class="text-xs text-secondary font-medium">Posted by ${esc(a.authorName)} (${esc(a.officerRoleTitle || "Officer")})</span>
-      </div>
-    `).join("");
-  } catch (err) {
-    toastMsg("Error", err.message, "error");
-  }
-}
-
-// ----------------------------------------------------------------------------
-// 2. Club Portal: Officer Announcements & Budget Ledger (FR-13)
-// ----------------------------------------------------------------------------
-async function loadPortalAnnouncements(clubId) {
+async function loadPortalAnnouncements(clubId, isOfficer) {
   const list = document.getElementById("portalAnnouncementsList");
   if (!list) return;
 
@@ -88,13 +58,16 @@ async function loadPortalAnnouncements(clubId) {
       <div>
         <div class="font-bold text-sm text-primary">${a.isPinned ? "📌 " : ""}${esc(a.title)}</div>
         <p class="text-xs text-on-surface mt-1">${esc(a.content)}</p>
+        <span class="text-xs text-secondary">By ${esc(a.authorName)} (${esc(a.officerRoleTitle || "Officer")})</span>
       </div>
-      <div class="flex items-center gap-1 flex-shrink-0">
-        <button class="pin-btn px-2 py-1 text-xs rounded bg-surface-container text-primary" data-id="${a.announcementID}" data-pinned="${a.isPinned ? 0 : 1}" type="button">
-          ${a.isPinned ? "Unpin" : "Pin"}
-        </button>
-        <button class="del-ann-btn px-2 py-1 text-xs rounded bg-error-container text-on-error-container" data-id="${a.announcementID}" type="button">Delete</button>
-      </div>
+      ${isOfficer ? `
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button class="pin-btn px-2 py-1 text-xs rounded bg-surface-container text-primary" data-id="${a.announcementID}" data-pinned="${a.isPinned ? 0 : 1}" type="button">
+            ${a.isPinned ? "Unpin" : "Pin"}
+          </button>
+          <button class="del-ann-btn px-2 py-1 text-xs rounded bg-error-container text-on-error-container" data-id="${a.announcementID}" type="button">Delete</button>
+        </div>
+      ` : ""}
     </div>
   `).join("");
 }
@@ -124,29 +97,57 @@ async function loadPortalBudget(clubId) {
 
 async function setupFr13Content() {
   const clubId = new URLSearchParams(window.location.search).get("id");
-  if (!clubId) return;
+  if (!clubId || !document.getElementById("clubAnnouncementsSection")) return;
 
-  if (document.getElementById("showcaseAnnouncementsList")) {
-    loadShowcaseAnnouncements(clubId);
-  }
-
-  if (!document.getElementById("clubAnnouncementsSection")) return;
+  let club = null;
+  let isOfficer = false;
 
   try {
     const data = await callApi(`/api/clubs/${clubId}`);
-    const my = (data.club && data.club.myMembership) || {};
+    club = data.club || {};
+    const my = club.myMembership || {};
     const role = (my.officerRoleTitle || "").trim();
-    const isOfficer = my.status === "ACTIVE" && role !== "";
+    const isMember = my.status === "ACTIVE";
+    isOfficer = isMember && role !== "";
+
+    // Show Mission & Vision to all members
+    const missionEl = document.getElementById("portalMission");
+    const visionEl = document.getElementById("portalVision");
+    if (missionEl) missionEl.textContent = club.mission || "No mission statement provided.";
+    if (visionEl) visionEl.textContent = club.vision || "No vision statement provided.";
+
+    if (!isMember) return;
+
+    // Show Announcements feed to all enrolled ACTIVE members
+    const annSec = document.getElementById("clubAnnouncementsSection");
+    if (annSec) {
+      annSec.classList.remove("hidden");
+      annSec.classList.add("flex");
+    }
+    await loadPortalAnnouncements(clubId, isOfficer);
 
     if (!isOfficer) return;
 
-    ["clubAnnouncementsSection", "clubBudgetSection"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.classList.remove("hidden");
-        el.classList.add("flex");
-      }
-    });
+    // Officer-only: edit Mission & Vision form, announcement composer, and budget section
+    const showcaseForm = document.getElementById("portalShowcaseForm");
+    if (showcaseForm) {
+      showcaseForm.classList.remove("hidden");
+      showcaseForm.classList.add("flex");
+      document.getElementById("portalEditMission").value = club.mission || "";
+      document.getElementById("portalEditVision").value = club.vision || "";
+    }
+
+    const annForm = document.getElementById("announcementForm");
+    if (annForm) {
+      annForm.classList.remove("hidden");
+      annForm.classList.add("flex");
+    }
+
+    const budgetSec = document.getElementById("clubBudgetSection");
+    if (budgetSec) {
+      budgetSec.classList.remove("hidden");
+      budgetSec.classList.add("flex");
+    }
 
     if (["treasurer", "president"].includes(role.toLowerCase())) {
       const bForm = document.getElementById("budgetEntryForm");
@@ -156,13 +157,35 @@ async function setupFr13Content() {
       }
     }
 
-    await Promise.all([
-      loadPortalAnnouncements(clubId),
-      loadPortalBudget(clubId),
-    ]);
+    await loadPortalBudget(clubId);
   } catch (err) {
     toastMsg("Error", err.message, "error");
     return;
+  }
+
+  // Save Mission & Vision (Officers only)
+  const showcaseForm = document.getElementById("portalShowcaseForm");
+  if (showcaseForm) {
+    showcaseForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await callApi(`/api/clubs/${clubId}/showcase`, {
+          method: "PUT",
+          body: JSON.stringify({
+            mission: document.getElementById("portalEditMission").value.trim(),
+            vision: document.getElementById("portalEditVision").value.trim(),
+            meetingSchedule: club.meetingSchedule || "",
+            contactEmail: club.contactEmail || "",
+          }),
+        });
+        club = res.club || club;
+        document.getElementById("portalMission").textContent = club.mission || "";
+        document.getElementById("portalVision").textContent = club.vision || "";
+        toastMsg("Saved", "Mission & Vision updated.", "check_circle");
+      } catch (err) {
+        toastMsg("Error", err.message, "error");
+      }
+    });
   }
 
   document.getElementById("announcementForm").addEventListener("submit", async (e) => {
@@ -178,7 +201,7 @@ async function setupFr13Content() {
       });
       e.target.reset();
       toastMsg("Published", "Announcement posted.", "check_circle");
-      loadPortalAnnouncements(clubId);
+      loadPortalAnnouncements(clubId, isOfficer);
     } catch (err) {
       toastMsg("Error", err.message, "error");
     }
@@ -193,10 +216,10 @@ async function setupFr13Content() {
           method: "PATCH",
           body: JSON.stringify({ isPinned: pinBtn.dataset.pinned === "1" }),
         });
-        loadPortalAnnouncements(clubId);
+        loadPortalAnnouncements(clubId, isOfficer);
       } else if (delBtn) {
         await callApi(`/api/clubs/${clubId}/announcements/${delBtn.dataset.id}`, { method: "DELETE" });
-        loadPortalAnnouncements(clubId);
+        loadPortalAnnouncements(clubId, isOfficer);
       }
     } catch (err) {
       toastMsg("Error", err.message, "error");

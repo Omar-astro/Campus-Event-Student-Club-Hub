@@ -1,5 +1,5 @@
 
-from src.db import get_db_connection
+from src.db import get_db_connection, write_transaction
 
 
 VALID_CATEGORIES = ("ENGINEERING", "SCIENCE", "ARTS", "COMMUNITY")
@@ -134,10 +134,41 @@ class Club:
         from src.models.budget_entry import BudgetEntry
         return BudgetEntry.getBalance(club_id)
 
+    # [P5-10] FR-15: Update club mission, vision, schedule & contact
+    @staticmethod
+    def updateShowcase(club_id, mission=None, vision=None, meeting_schedule=None, contact_email=None):
+        clean_mission = (mission or "").strip()
+        if not clean_mission:
+            raise ValueError("Mission statement cannot be empty.")
+
+        clean_vision = (vision or "").strip()
+        clean_schedule = (meeting_schedule or "").strip()
+        clean_email = (contact_email or "").strip()
+
+        if len(clean_schedule) > 120:
+            raise ValueError("Meeting schedule must be 120 characters or less.")
+        if len(clean_email) > 100:
+            raise ValueError("Contact email must be 100 characters or less.")
+
+        with write_transaction() as conn:
+            row = conn.execute("SELECT clubID FROM Club WHERE clubID = ?", (club_id,)).fetchone()
+            if row is None:
+                raise LookupError("Club not found.")
+
+            conn.execute(
+                """
+                UPDATE Club
+                SET mission = ?, vision = ?, meetingSchedule = ?, contactEmail = ?
+                WHERE clubID = ?
+                """,
+                (clean_mission, clean_vision, clean_schedule, clean_email, club_id),
+            )
+
+        return Club.getById(club_id)
+
 # =========================================================================
 # [P5-10] Phase 5 Club Model Extensions (FR-15 remaining)
 # Owner: Ahmad Magdy (202400517) | Branch: feature/p5-club-content-budget-branding
-# 2. updateShowcase(club_id, mission=None, vision=None, meeting_schedule=None, contact_email=None)
 # 3. setRecruitment(club_id, status)
 # 4. validateBanner(file_storage) & updateBanner(club_id, banner_path)
 # =========================================================================

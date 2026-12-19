@@ -77,10 +77,29 @@
             <div class="flex flex-col gap-space-md" id="pendingApplicationsList"></div>
           </div>
 
-          <!-- [P5-15] 1. Club Announcements Composer & Feed (FR-13) -->
+          <!-- Mission & Vision (Visible to all members; editable by club officers) -->
+          <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md" id="portalMissionVisionSection">
+            <h2 class="font-headline-lg font-bold text-primary">Mission &amp; Vision</h2>
+            <div>
+              <span class="text-xs font-semibold uppercase text-on-surface-variant">Mission</span>
+              <p class="font-body-md text-on-surface mt-1" id="portalMission"></p>
+            </div>
+            <div>
+              <span class="text-xs font-semibold uppercase text-on-surface-variant">Vision</span>
+              <p class="font-body-md text-on-surface mt-1" id="portalVision"></p>
+            </div>
+            <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl pt-space-sm border-t border-surface-container" id="portalShowcaseForm">
+              <span class="font-label-sm font-bold text-primary">Edit Mission &amp; Vision (Officers)</span>
+              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="portalEditMission" rows="2" placeholder="Club Mission" required=""></textarea>
+              <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="portalEditVision" rows="2" placeholder="Club Vision"></textarea>
+              <button class="self-start px-4 py-2 rounded-full bg-primary text-on-primary font-label-sm font-bold" type="submit">Save Mission &amp; Vision</button>
+            </form>
+          </div>
+
+          <!-- [P5-15] 1. Club Announcements Composer & Feed (FR-13: visible to enrolled members; composer for officers) -->
           <div class="hidden bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex-col gap-space-md" id="clubAnnouncementsSection">
-            <h2 class="font-headline-lg font-bold text-primary">Announcements Composer &amp; Feed (FR-13)</h2>
-            <form class="flex flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="announcementForm">
+            <h2 class="font-headline-lg font-bold text-primary">Club Announcements (FR-13)</h2>
+            <form class="hidden flex-col gap-space-sm bg-surface-container-low p-space-md rounded-xl" id="announcementForm">
               <input class="w-full h-10 px-space-sm bg-surface-container-lowest rounded-lg" id="announcementTitle" type="text" maxlength="120" placeholder="Announcement title" required=""/>
               <textarea class="w-full p-space-sm bg-surface-container-lowest rounded-lg" id="announcementContent" rows="3" placeholder="Write announcement details..." required=""></textarea>
               <div class="flex items-center justify-between">

@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request, session
+from src.controllers.auth_controller import require_club_officer
 from src.models.club import Club, VALID_CATEGORIES
 from src.models.membership import Membership
 
@@ -40,6 +41,26 @@ def get_club_showcase(club_id:int):
         club["myMembership"] = None
 
     return jsonify({"club": club}), 200
+
+
+@club_bp.route("/<int:club_id>/showcase", methods=["PUT"])
+@require_club_officer
+def update_club_showcase(club_id: int):
+    data = request.get_json(silent=True) or {}
+    try:
+        updated = Club.updateShowcase(
+            club_id=club_id,
+            mission=data.get("mission"),
+            vision=data.get("vision"),
+            meeting_schedule=data.get("meetingSchedule"),
+            contact_email=data.get("contactEmail"),
+        )
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
+    return jsonify({"message": "Club mission & vision updated.", "club": updated}), 200
 
 # =========================================================================
 # [P5-13] Phase 5 Club Branding & Recruitment Endpoints (FR-15)
