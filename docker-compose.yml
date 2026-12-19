@@ -1,13 +1,31 @@
-# =========================================================================
-# [P5-37b] Containerization: docker-compose.yml (Optional Convenience Runner)
-# Owner: Omar Ashraf (202400725) | Branch: feature/p5-admin-governance-devops
-# =========================================================================
-# What needs to be built here:
-# - Service `zewail-pulse`:
-#   - build: .
-#   - ports: ["5000:5000"]
-#   - env_file: optional deployment/.env (with safe defaults in environment:)
-#   - volumes: persistent named volumes for SQLite DB (/app/deployment) and uploads (/app/uploads)
-#   - restart: unless-stopped
-#   - Enables NFR-4 fault-recovery testing (`docker compose pause` / `unpause` / `restart`).
-# =========================================================================
+services:
+  zewail-pulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: zewail-pulse
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - path: deployment/.env
+        required: false
+
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-zewail-pulse-local-compose-secret}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5000}
+      DATABASE_PATH: /app/deployment/zewail_pulse.db
+      UPLOAD_FOLDER: /app/uploads
+
+    volumes:
+      - zewail_db:/app/deployment
+      - zewail_uploads:/app/uploads
+
+    restart: unless-stopped
+
+volumes:
+  zewail_db:
+  zewail_uploads:
