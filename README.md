@@ -108,8 +108,8 @@ curl http://127.0.0.1:5000/api/health
 ### Running Automated Tests
 
 ```bash
-# Run the full test suite (recommended command so repo root stays on PYTHONPATH)
-python -m pytest -v
+# Run the full test suite with Bonus 3 >= 80% coverage gate
+python -m pytest -v --cov=src/controllers --cov=src/repositories --cov-report=term-missing --cov-fail-under=80
 
 # Run Admin Governance suite specifically
 python -m pytest tests/test_admin_governance.py -v
@@ -119,8 +119,11 @@ python -m pytest tests/test_admin_governance.py -v
 
 ## 📄 Relevant Documents & Deliverables
 
-- [Software Requirements Specification (SRS)](./docs/CSAI203_SRS_Team17_202400725.pdf)
-- [Software Design Document (SDD)](./docs/CSAI203_Design_Document_Team17.pdf)
+- [Software Requirements Specification (SRS v1.0)](./docs/CSAI203_SRS_Team17_202400725.pdf)
+- [Software Design Document (SDD v1.0)](./docs/CSAI203_Design_Document_Team17.pdf)
 - [Phase 4 Progress Report](./docs/CSAI203_Phase4_202400725.pdf)
 - [Phase 5 Final Project Report](./docs/CSAI203_FinalReport_Team17_202400725.pdf)
+- [Bonus Report (Bonus 1A–1D, 2 & 3)](./docs/CSAI203_BonusReport_Team17_202400725.pdf)
+- [SRS v2.0 Supplement (FR-21..FR-25)](./docs/CSAI203_SRS_v2_Team17_202400725.pdf)
+- [Design Document v2.0 Supplement](./docs/CSAI203_Design_v2_Team17_202400725.pdf)
 - [Detailed Deployment & Setup Runbook](./deployment/setup_instructions.md)
