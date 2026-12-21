@@ -3,6 +3,7 @@ while keeping the VenueSlotStrategy slot open for Abdelrahman Rabee.
 """
 
 from abc import ABC, abstractmethod
+from datetime import datetime, timedelta
 from typing import Any
 
 
@@ -218,9 +219,6 @@ __all__ = [
     "SameTimeNextDaysStrategy",
     "get_venue_slot_strategy",
 ]
-
-from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
 
 OPEN_MINUTES = 8 * 60     
 CLOSE_MINUTES = 21 * 60    

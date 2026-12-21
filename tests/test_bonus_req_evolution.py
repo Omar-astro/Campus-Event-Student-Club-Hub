@@ -264,6 +264,7 @@ def test_fr21_waitlist_fifo_promotion_and_email(client):
     assert [mail["to"] for mail in outbox] == [emails[1]]
     assert "ZP-" in outbox[0]["body"]
     assert third.get(url).get_json() == {"position": 1}
+    assert third.get(f"{url}/me").get_json() == {"position": 1}
     assert third.delete(url).status_code == 200
     assert third.delete(url).status_code == 409
     assert second.delete(register).get_json()["remainingSeats"] == 1
@@ -296,6 +297,20 @@ def test_fr23_edit_and_resubmit_proposal(client):
     
     res = client.put(f"{base}/{first}", json={"startTime": "14:00", "endTime": "15:00"})
     assert res.status_code == 409 and res.get_json()["suggestedSlots"]
+
+    next_days = client.post(
+        "/api/proposals/check-conflict",
+        json={
+            **body,
+            "startTime": "14:00",
+            "endTime": "15:00",
+            "suggestionStrategy": "same_time_next_days",
+            "excludeProposalId": first,
+        },
+    )
+    assert next_days.status_code == 200
+    assert next_days.get_json()["available"] is False
+    assert next_days.get_json()["suggestedSlots"][0]["date"] == "2030-02-02"
 
     with client.application.app_context(), write_transaction() as conn:
         conn.execute("UPDATE EventProposal SET status = 'REJECTED', adminFeedback = 'no' "

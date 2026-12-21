@@ -88,6 +88,7 @@ def _waitlist_call(action, event_id, status=200):
 
 
 @evolution_bp.get("/events/<int:event_id>/waitlist")
+@evolution_bp.get("/events/<int:event_id>/waitlist/me")
 @require_student
 def get_waitlist_position(event_id):
     return _waitlist_call(
