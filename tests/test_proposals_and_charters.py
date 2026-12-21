@@ -15,8 +15,18 @@ OFFICER_CLUB1 = ("202400001", "ahmed@zewailcity.edu.eg", 9)
 OFFICER_CLUB2 = ("202300003", "nour@zewailcity.edu.eg", 11)
 PLAIN_STUDENT = ("202300142", "s@zewailcity.edu.eg", 5)
 
-SEEDED_EVENT_DATE = "2026-12-26"  
 FREE_DATE = "2031-03-01"
+
+
+@pytest.fixture
+def seeded_event_date(client):
+    """Date of seeded Event 1 (Venue 1, 14:00-17:00); seed.sql computes it relative to 'now'."""
+    with client.application.app_context():
+        conn = get_db_connection()
+        try:
+            return conn.execute("SELECT eventDate FROM Event WHERE eventID = 1").fetchone()["eventDate"]
+        finally:
+            conn.close()
 
 
 @pytest.fixture
@@ -78,11 +88,11 @@ def test_officer_submits_clean_proposal_creates_pending_hold(api):
     assert len(mine) == 1 and mine[0]["status"] == "PENDING"
 
 
-def test_proposal_overlapping_approved_event_returns_409_with_suggestions(api):
+def test_proposal_overlapping_approved_event_returns_409_with_suggestions(api, seeded_event_date):
     _login(api, OFFICER_CLUB1)
     resp = api.post(
         "/api/clubs/1/proposals",
-        json=_proposal(venue_id=1, requestedDate=SEEDED_EVENT_DATE,
+        json=_proposal(venue_id=1, requestedDate=seeded_event_date,
                        startTime="15:00", endTime="16:00", expectedAttendance=20),
     )
     assert resp.status_code == 409
@@ -103,14 +113,14 @@ def test_proposal_overlapping_pending_proposal_is_blocked(api):
     assert any(c["type"] == "PROPOSAL" for c in resp.get_json()["conflicts"])
 
 
-def test_back_to_back_slots_do_not_conflict(api):
+def test_back_to_back_slots_do_not_conflict(api, seeded_event_date):
     _login(api, OFFICER_CLUB1)
     assert api.post("/api/clubs/1/proposals", json=_proposal()).status_code == 201
     assert api.post("/api/clubs/1/proposals",
                     json=_proposal(startTime="12:00", endTime="13:00")).status_code == 201
     assert api.post(
         "/api/clubs/1/proposals",
-        json=_proposal(venue_id=1, requestedDate=SEEDED_EVENT_DATE,
+        json=_proposal(venue_id=1, requestedDate=seeded_event_date,
                        startTime="12:00", endTime="14:00", expectedAttendance=10),
     ).status_code == 201
 

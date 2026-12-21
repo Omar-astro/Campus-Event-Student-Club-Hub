@@ -1,10 +1,9 @@
 """Bonus 1D (B1D-03) & Bonus 2 (FR-25): Strategy Design Pattern.
-
-Implements the EventRecommendationStrategy family for FR-25 (Omar Ashraf),
 while keeping the VenueSlotStrategy slot open for Abdelrahman Rabee.
 """
 
 from abc import ABC, abstractmethod
+from datetime import datetime, timedelta
 from typing import Any
 
 
@@ -215,10 +214,122 @@ __all__ = [
     "ClubAffinityStrategy",
     "PopularityStrategy",
     "EventRecommender",
+    "VenueSlotStrategy",
+    "EarliestOpenSlotStrategy",
+    "SameTimeNextDaysStrategy",
+    "get_venue_slot_strategy",
 ]
 
-# =========================================================================
-# [B1D-03 — Abdelrahman Rabee (202400911)] Venue Slot Suggestion Strategies:
-# Implement VenueSlotStrategy(ABC), EarliestOpenSlotStrategy, SameTimeNextDaysStrategy
-# for FR-16 Venue Conflict Engine here and export them in __all__.
-# =========================================================================
+OPEN_MINUTES = 8 * 60     
+CLOSE_MINUTES = 21 * 60    
+SLOT_STEP_MINUTES = 30
+NEXT_DAYS_LOOKAHEAD = 14
+
+
+def _hhmm(total_minutes):
+    return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
+
+
+def _require_positive(duration_mins):
+    if duration_mins <= 0:
+        raise ValueError("duration_mins must be greater than 0.")
+
+
+def _overlaps(busy_slots, start, end):
+    return any(b_start < end and b_end > start for b_start, b_end in busy_slots)
+
+
+# venue slots #
+
+class VenueSlotStrategy(ABC):
+    """Policy for proposing alternative slots when the requested one is taken."""
+
+    name = "abstract"
+
+    @abstractmethod
+    def suggest(self, venue_id, date, duration_mins, busy_slots, *,
+                requested_start=None, busy_provider=None, max_suggestions=5,
+                open_min=OPEN_MINUTES, close_min=CLOSE_MINUTES):
+        """
+        busy_slots    : [(start_min, end_min), ...] already taken on `date`.
+        busy_provider : callable(venue_id, 'YYYY-MM-DD') -> busy slots, for
+                        strategies that look at other days.
+        Returns [{"startTime": "HH:MM", "endTime": "HH:MM"[, "date": "YYYY-MM-DD"]}, ...]
+        """
+
+
+class EarliestOpenSlotStrategy(VenueSlotStrategy):
+    """Earliest free, non-overlapping slots on the requested day."""
+
+    name = "earliest"
+
+    def suggest(self, venue_id, date, duration_mins, busy_slots, *,
+                requested_start=None, busy_provider=None, max_suggestions=5,
+                open_min=OPEN_MINUTES, close_min=CLOSE_MINUTES):
+        _require_positive(duration_mins)
+        busy = sorted(busy_slots)
+        suggestions = []
+        cursor = open_min
+        while cursor + duration_mins <= close_min and len(suggestions) < max_suggestions:
+            slot_end = cursor + duration_mins
+            clash_end = None
+            for b_start, b_end in busy:
+                if b_start < slot_end and b_end > cursor:
+                    clash_end = b_end if clash_end is None else max(clash_end, b_end)
+            if clash_end is None:
+                suggestions.append({"startTime": _hhmm(cursor), "endTime": _hhmm(slot_end)})
+                cursor = slot_end  
+            else:
+                aligned = ((clash_end + SLOT_STEP_MINUTES - 1) // SLOT_STEP_MINUTES) * SLOT_STEP_MINUTES
+                cursor = max(cursor + SLOT_STEP_MINUTES, aligned)
+        return suggestions
+
+
+class SameTimeNextDaysStrategy(VenueSlotStrategy):
+    """Keeps the requested time of day and moves it to the next days it is free."""
+
+    name = "same_time_next_days"
+
+    def suggest(self, venue_id, date, duration_mins, busy_slots, *,
+                requested_start=None, busy_provider=None, max_suggestions=5,
+                open_min=OPEN_MINUTES, close_min=CLOSE_MINUTES):
+        _require_positive(duration_mins)
+        if requested_start is None or busy_provider is None:
+            return EarliestOpenSlotStrategy().suggest(
+                venue_id, date, duration_mins, busy_slots, max_suggestions=max_suggestions,
+                open_min=open_min, close_min=close_min)
+        end = requested_start + duration_mins
+        if requested_start < open_min or end > close_min:
+            return []
+        base = datetime.strptime(date, "%Y-%m-%d")
+        suggestions = []
+        for offset in range(1, NEXT_DAYS_LOOKAHEAD + 1):
+            if len(suggestions) >= max_suggestions:
+                break
+            day = (base + timedelta(days=offset)).strftime("%Y-%m-%d")
+            if not _overlaps(busy_provider(venue_id, day), requested_start, end):
+                suggestions.append({
+                    "date": day,
+                    "startTime": _hhmm(requested_start),
+                    "endTime": _hhmm(end),
+                })
+        return suggestions
+
+
+VENUE_SLOT_STRATEGIES = {
+    EarliestOpenSlotStrategy.name: EarliestOpenSlotStrategy,
+    SameTimeNextDaysStrategy.name: SameTimeNextDaysStrategy,
+}
+
+
+def get_venue_slot_strategy(name=None):
+    """Resolve a strategy by name (None -> default). Raises ValueError if unknown."""
+    if name is None or name == "":
+        return EarliestOpenSlotStrategy()
+    try:
+        return VENUE_SLOT_STRATEGIES[str(name).lower()]()
+    except KeyError:
+        raise ValueError(
+            "Unknown suggestion strategy. Use one of: " + ", ".join(sorted(VENUE_SLOT_STRATEGIES))
+        )
+        

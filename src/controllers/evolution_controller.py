@@ -9,7 +9,8 @@
 from flask import Blueprint, jsonify, request, session
 
 from src.controllers.auth_controller import require_student
-from src.models.event import Event
+from src.models.event import Event, EventNotFoundError
+from src.models.event_waitlist import EventWaitlist, WaitlistError
 from src.models.student import Student
 from src.patterns.strategies import EventRecommender
 
@@ -70,3 +71,42 @@ def get_event_recommendations():
 # - FR-23 (Abdelrahman): PUT /clubs/<int:club_id>/proposals/<int:proposal_id>
 # - FR-24 (Ahmad):       GET/PATCH /clubs/<int:club_id>/budget/analytics|threshold
 # =========================================================================
+
+
+# =========================================================================
+# FR-21 (Abdelrahman Rabee): Event Waitlist
+# =========================================================================
+
+
+def _waitlist_call(action, event_id, status=200):
+    try:
+        return jsonify(action(session.get("studentID"), event_id)), status
+    except EventNotFoundError:
+        return jsonify({"error": "Event not found."}), 404
+    except WaitlistError as exc:
+        return jsonify({"error": str(exc)}), 409
+
+
+@evolution_bp.get("/events/<int:event_id>/waitlist")
+@evolution_bp.get("/events/<int:event_id>/waitlist/me")
+@require_student
+def get_waitlist_position(event_id):
+    return _waitlist_call(
+        lambda sid, eid: {"position": EventWaitlist.getQueuePosition(sid, eid)}, event_id)
+
+
+@evolution_bp.post("/events/<int:event_id>/waitlist")
+@require_student
+def join_waitlist(event_id):
+    return _waitlist_call(
+        lambda sid, eid: {"position": EventWaitlist.joinWaitlist(sid, eid)}, event_id, 201)
+
+
+@evolution_bp.delete("/events/<int:event_id>/waitlist")
+@require_student
+def leave_waitlist(event_id):
+    def leave(sid, eid):
+        EventWaitlist.leaveWaitlist(sid, eid)
+        return {"position": None}
+
+    return _waitlist_call(leave, event_id)

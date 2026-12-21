@@ -850,6 +850,7 @@ function renderEventDetails(event) {
     if (fastPassBtn) {
         fastPassBtn.classList.toggle("hidden", !event.isRegistered);
     }
+    document.dispatchEvent(new CustomEvent("event-details:rendered", { detail: event }));
 }
 
 async function toggleDetailRegistration(event) {

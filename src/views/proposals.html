@@ -77,7 +77,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
           <section class="lg:col-span-7 bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm">
-            <h2 class="font-headline-lg text-xl font-bold text-primary">Submit New Event Proposal</h2>
+            <h2 class="font-headline-lg text-xl font-bold text-primary" id="proposalFormTitle">Submit New Event Proposal</h2>
             <p class="text-sm text-on-surface-variant mt-1 mb-space-md">Select a venue, date, and time window to check for clashes before submitting.</p>
 
             <div class="hidden mb-4 p-3 rounded-xl bg-error-container text-on-error-container text-sm font-medium" id="proposalFormError" role="alert"></div>
@@ -127,38 +127,48 @@
                 </div>
               </div>
 
-              <div>
-                <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalExpectedAttendance">Expected Attendance</label>
-                <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalExpectedAttendance" min="1" placeholder="e.g., 50" required type="number"/>
-                <p class="text-xs text-on-surface-variant mt-1" id="proposalCapacityHint">Select a venue to see its seating capacity.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="proposalExpectedAttendance">Expected Attendance</label>
+                  <input class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="proposalExpectedAttendance" min="1" placeholder="e.g., 50" required type="number"/>
+                  <p class="text-xs text-on-surface-variant mt-1" id="proposalCapacityHint">Select a venue to see its seating capacity.</p>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-primary mb-1.5" for="slotStrategySelect">Conflict Suggestion Strategy</label>
+                  <select class="w-full h-11 px-4 rounded-xl bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary" id="slotStrategySelect">
+                    <option value="earliest">Earliest open slots today</option>
+                    <option value="same_time_next_days">Same time on next open days</option>
+                  </select>
+                </div>
               </div>
 
               <div class="hidden p-4 rounded-xl border border-outline-variant/30" id="venueConflictPanel" role="status"></div>
 
-              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+              <div class="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
                 <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-semibold text-sm transition-colors" id="checkConflictBtn" type="button">
                   <span class="material-symbols-outlined text-[18px]">event_busy</span>
                   Check Venue Availability
                 </button>
                 <button class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary font-semibold text-sm transition-colors disabled:opacity-50" id="submitProposalBtn" type="submit">
                   <span class="material-symbols-outlined text-[18px]">send</span>
-                  Submit Proposal (Provisional Hold)
+                  <span id="submitProposalLabel">Submit Proposal (Provisional Hold)</span>
+                </button>
+                <button class="hidden inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-high hover:bg-surface-dim text-on-surface font-semibold text-sm transition-colors" id="cancelEditBtn" type="button">
+                  <span class="material-symbols-outlined text-[18px]">close</span>
+                  Cancel Edit
                 </button>
               </div>
-              <!-- [B2-04 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
-                   Add editing mode indicator + "Cancel Edit" button when editing/resubmitting an existing proposal. -->
             </form>
           </section>
 
           <aside class="lg:col-span-5 bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col gap-4">
             <div>
               <h2 class="font-headline-lg text-xl font-bold text-primary">Club Proposal History</h2>
-              <p class="text-sm text-on-surface-variant mt-1">Track review status, admin feedback, or withdraw pending holds.</p>
+              <p class="text-sm text-on-surface-variant mt-1">Track review status, admin feedback, edit/resubmit, or withdraw pending holds.</p>
             </div>
             <div class="flex flex-col gap-3" id="clubProposalsList">
               <p class="text-sm text-on-surface-variant">Loading proposals...</p>
             </div>
-            <!-- [B2-04 / FR-23] Optional BONUS 2 Slot: render "Edit" / "Edit & Resubmit" button on PENDING/REJECTED/WITHDRAWN cards. -->
           </aside>
         </div>
       </div>

@@ -1,6 +1,5 @@
 /*[P5-24] View JS: Event Proposals & Real-Time Venue Conflict Checker (FR-16)*/
 
-
 (function () {
   const params = new URLSearchParams(window.location.search);
   const clubId = parseInt(params.get('club_id'), 10);
@@ -15,6 +14,8 @@
   let venues = [];
   let checkTimer = null;
   let checkSeq = 0;
+  let clubProposals = [];
+  let editingId = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -47,6 +48,7 @@
       startTime: $('proposalStartTime').value,
       endTime: $('proposalEndTime').value,
       expectedAttendance: parseInt($('proposalExpectedAttendance').value, 10) || null,
+      suggestionStrategy: $('slotStrategySelect').value,
     };
   }
 
@@ -92,7 +94,7 @@
     const slots = (result.suggestedSlots || [])
       .map(
         (s) =>
-          `<button type="button" class="slot-pill px-3 py-1.5 rounded-full bg-white text-primary text-sm font-semibold border border-red-200 hover:bg-red-100" data-start="${esc(s.startTime)}" data-end="${esc(s.endTime)}">${esc(s.startTime)} – ${esc(s.endTime)}</button>`
+          `<button type="button" class="slot-pill px-3 py-1.5 rounded-full bg-white text-primary text-sm font-semibold border border-red-200 hover:bg-red-100" data-date="${esc(s.date || '')}" data-start="${esc(s.startTime)}" data-end="${esc(s.endTime)}">${s.date ? esc(s.date) + ' · ' : ''}${esc(s.startTime)} – ${esc(s.endTime)}</button>`
       )
       .join('');
 
@@ -123,6 +125,8 @@
           startTime: v.startTime,
           endTime: v.endTime,
           expectedAttendance: v.expectedAttendance,
+          suggestionStrategy: v.suggestionStrategy,
+          excludeProposalId: editingId,
         }),
       });
       if (seq !== checkSeq) return null; 
@@ -155,15 +159,17 @@
           p.status === 'PENDING'
             ? `<button type="button" class="withdraw-btn mt-2 text-xs font-semibold text-error hover:underline" data-id="${esc(p.proposalID)}">Withdraw</button>`
             : '';
-        // [B2-04 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
-        // Add "Edit" / "Edit & Resubmit" button for PENDING/REJECTED/WITHDRAWN proposals to prefill
-        // #eventProposalForm, pass excludeProposalId to /api/proposals/check-conflict, and PUT update.
+        const edit =
+          p.status === 'APPROVED'
+            ? ''
+            : `<button type="button" class="edit-btn mt-2 mr-3 text-xs font-semibold text-secondary hover:underline" data-id="${esc(p.proposalID)}">${p.status === 'PENDING' ? 'Edit' : 'Edit &amp; Resubmit'}</button>`;
         return (
           '<div class="p-3 rounded-xl border border-outline-variant/40">' +
           `<div class="flex items-start justify-between gap-2"><p class="font-semibold text-primary">${esc(p.title)}</p>` +
           `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badge}">${esc(p.status)}</span></div>` +
           `<p class="text-xs text-on-surface-variant mt-1">${esc(p.requestedDate)} · ${esc(p.startTime)}–${esc(p.endTime)} · ${esc(p.buildingName)} ${esc(p.roomNumber)}</p>` +
           feedback +
+          edit +
           withdraw +
           '</div>'
         );
@@ -173,7 +179,35 @@
 
   async function loadProposals() {
     const data = await window.apiRequest(`/api/clubs/${clubId}/proposals`);
-    renderProposals(data.proposals || []);
+    clubProposals = data.proposals || [];
+    renderProposals(clubProposals);
+  }
+
+  function setEditing(proposal) {
+    editingId = proposal ? proposal.proposalID : null;
+    $('proposalFormTitle').textContent = proposal ? `Editing: ${proposal.title}` : 'Submit New Event Proposal';
+    $('submitProposalLabel').textContent = proposal ? 'Save & Resubmit' : 'Submit Proposal (Provisional Hold)';
+    $('cancelEditBtn').classList.toggle('hidden', !proposal);
+    $('eventProposalForm').reset();
+    $('venueConflictPanel').classList.add('hidden');
+    setFormError('');
+    if (proposal) {
+      const category = $('proposalCategory');
+      if (proposal.category && ![...category.options].some((o) => o.value === proposal.category)) {
+        category.add(new Option(proposal.category, proposal.category));
+      }
+      $('proposalVenueSelect').value = proposal.venue_id;
+      $('proposalTitle').value = proposal.title;
+      $('proposalDescription').value = proposal.description || '';
+      category.value = proposal.category || '';
+      $('proposalDate').value = proposal.requestedDate;
+      $('proposalStartTime').value = proposal.startTime;
+      $('proposalEndTime').value = proposal.endTime;
+      $('proposalExpectedAttendance').value = proposal.expectedAttendance;
+      $('eventProposalForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scheduleLiveCheck();
+    }
+    updateCapacityHint();
   }
 
   async function withdrawProposal(proposalId) {
@@ -181,6 +215,7 @@
     try {
       await window.apiRequest(`/api/clubs/${clubId}/proposals/${proposalId}`, { method: 'DELETE' });
       window.showToast('Proposal withdrawn', 'The venue hold has been released.', 'check_circle');
+      if (editingId === Number(proposalId)) setEditing(null);
       await loadProposals();
       scheduleLiveCheck();
     } catch (err) {
@@ -210,14 +245,13 @@
     const btn = $('submitProposalBtn');
     btn.disabled = true;
     try {
-      await window.apiRequest(`/api/clubs/${clubId}/proposals`, {
-        method: 'POST',
+      const base = `/api/clubs/${clubId}/proposals`;
+      await window.apiRequest(editingId ? `${base}/${editingId}` : base, {
+        method: editingId ? 'PUT' : 'POST',
         body: JSON.stringify(v),
       });
       window.showToast('Proposal submitted', 'Your venue slot is provisionally held.', 'check_circle');
-      $('eventProposalForm').reset();
-      $('venueConflictPanel').classList.add('hidden');
-      updateCapacityHint();
+      setEditing(null);
       await loadProposals();
     } catch (err) {
       if (err.status === 409 && err.data && err.data.conflicts) {
@@ -278,15 +312,17 @@
     const pad = (n) => String(n).padStart(2, '0');
     $('proposalDate').min = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
-    ['proposalVenueSelect', 'proposalDate', 'proposalStartTime', 'proposalEndTime', 'proposalExpectedAttendance']
+    ['proposalVenueSelect', 'proposalDate', 'proposalStartTime', 'proposalEndTime', 'proposalExpectedAttendance', 'slotStrategySelect']
       .forEach((id) => $(id).addEventListener('change', scheduleLiveCheck));
     $('proposalVenueSelect').addEventListener('change', updateCapacityHint);
     $('checkConflictBtn').addEventListener('click', () => checkConflict(true));
     $('eventProposalForm').addEventListener('submit', submitProposal);
+    $('cancelEditBtn').addEventListener('click', () => setEditing(null));
 
     $('venueConflictPanel').addEventListener('click', (e) => {
       const pill = e.target.closest('.slot-pill');
       if (!pill) return;
+      if (pill.dataset.date) $('proposalDate').value = pill.dataset.date;
       $('proposalStartTime').value = pill.dataset.start;
       $('proposalEndTime').value = pill.dataset.end;
       checkConflict(false);
@@ -294,6 +330,8 @@
     $('clubProposalsList').addEventListener('click', (e) => {
       const btn = e.target.closest('.withdraw-btn');
       if (btn) withdrawProposal(btn.dataset.id);
+      const editBtn = e.target.closest('.edit-btn');
+      if (editBtn) setEditing(clubProposals.find((p) => p.proposalID === Number(editBtn.dataset.id)));
     });
   }
 

@@ -5,7 +5,7 @@ Owner: Team 17 (Shared)
 - Omar Ashraf (202400725): Auth, Profile, FR-25 Recommendations, Admin Governance,
   Error Handling & Pattern Integration E2E tests.
 - Ahmad Magdy (202400517): Club, Content, Budget & Club Rating E2E integration tests.
-- Abdelrahman Rabee (202400911): Event, Proposal & Charter E2E slot preserved below.
+- Abdelrahman Rabee (202400911): Event, Proposal, Waitlist & Charter E2E tests.
 =========================================================================
 """
 
@@ -317,5 +317,126 @@ def test_e2e_club_content_budget_and_rating_journey(client):
 
 
 # =========================================================================
-# Abdelrahman Rabee — Event, Proposal & Charter E2E Integration Slot
+# Abdelrahman Rabee — Event, Proposal, Waitlist & Charter E2E Tests
 # =========================================================================
+
+_ADMIN = ("admin@zewailcity.edu.eg", "Admin@1234")
+_OFFICER = ("s-abdelrahman.rabee@zewailcity.edu.eg", "Student@1234")
+
+
+def _logged_in(app, email, password):
+    api = app.test_client()
+    res = api.post("/api/auth/login", json={"email": email, "password": password})
+    assert res.status_code == 200
+    return api
+
+
+def _new_student(app, number):
+    email = f"s-e2e{number}@zewailcity.edu.eg"
+    res = app.test_client().post("/api/auth/register", json={
+        "studentID": f"2026880{number:02d}", "fullName": f"E2E Student {number}",
+        "email": email, "password": "StrongPass!2026"})
+    assert res.status_code == 201
+    return _logged_in(app, email, "StrongPass!2026")
+
+
+def _officer_club_id(officer):
+    dashboard = officer.get("/api/students/me/dashboard").get_json()
+    return next(m["clubID"] for m in dashboard["club_memberships"]
+                if m["status"] == "ACTIVE" and m["officerRoleTitle"])
+
+
+def _proposal_body(officer, **changes):
+    venue_id = officer.get("/api/venues").get_json()["venues"][0]["venueID"]
+    return {"venue_id": venue_id, "title": "E2E Robotics Night", "category": "Workshop",
+            "requestedDate": "2031-03-10", "startTime": "10:00", "endTime": "12:00",
+            "expectedAttendance": 1, **changes}
+
+
+def test_e2e_proposal_approval_registration_waitlist_and_checkin(client):
+    app = client.application
+    officer = _logged_in(app, *_OFFICER)
+    admin = _logged_in(app, *_ADMIN)
+    club_id = _officer_club_id(officer)
+    body = _proposal_body(officer)
+    proposals = f"/api/clubs/{club_id}/proposals"
+
+    assert officer.post("/api/proposals/check-conflict", json=body).get_json()["available"]
+    submitted = officer.post(proposals, json=body)
+    assert submitted.status_code == 201
+    proposal_id = submitted.get_json()["proposal"]["proposalID"]
+
+    clash = officer.post("/api/proposals/check-conflict", json=body).get_json()
+    assert not clash["available"] and clash["suggestedSlots"]
+    assert officer.post(proposals, json=body).status_code == 409
+
+    approved = admin.post(f"/api/admin/proposals/{proposal_id}/approve")
+    assert approved.status_code == 200
+    event_id = approved.get_json()["event"]["eventID"]
+
+    first, second = _new_student(app, 1), _new_student(app, 2)
+    register = f"/api/events/{event_id}/register"
+    ticket = first.post(register)
+    assert ticket.status_code == 201 and ticket.get_json()["ticketCode"].startswith("ZP-")
+    assert second.post(register).status_code == 409
+    waitlist = f"/api/events/{event_id}/waitlist"
+    assert second.post(waitlist).get_json() == {"position": 1}
+    assert first.delete(register).status_code == 200
+
+    roster = officer.get(f"/api/events/{event_id}/roster").get_json()["roster"]
+    assert [row["studentID"] for row in roster] == ["202688002"]
+    checkin = officer.patch(
+        f"/api/events/{event_id}/roster/{roster[0]['registrationID']}",
+        json={"attendanceStatus": "PRESENT"})
+    assert checkin.status_code == 200
+    assert checkin.get_json()["registration"]["checkedInAt"]
+
+
+def test_e2e_rejected_proposal_is_edited_resubmitted_and_approved(client):
+    app = client.application
+    officer = _logged_in(app, *_OFFICER)
+    admin = _logged_in(app, *_ADMIN)
+    club_id = _officer_club_id(officer)
+    proposals = f"/api/clubs/{club_id}/proposals"
+
+    proposal_id = officer.post(
+        proposals, json=_proposal_body(officer)).get_json()["proposal"]["proposalID"]
+    rejected = admin.post(f"/api/admin/proposals/{proposal_id}/reject",
+                          json={"adminFeedback": "Pick a later time."})
+    assert rejected.status_code == 200
+
+    edited = officer.put(f"{proposals}/{proposal_id}",
+                         json={"startTime": "14:00", "endTime": "16:00"})
+    assert edited.status_code == 200
+    assert edited.get_json()["proposal"]["status"] == "PENDING"
+
+    approved = admin.post(f"/api/admin/proposals/{proposal_id}/approve")
+    assert approved.status_code == 200
+    assert approved.get_json()["event"]["startTime"] == "14:00"
+    assert officer.put(f"{proposals}/{proposal_id}", json={}).status_code == 409
+
+
+def test_e2e_charter_revision_resubmit_and_approval(client):
+    app = client.application
+    founder = _new_student(app, 3)
+    admin = _logged_in(app, *_ADMIN)
+    charter = {
+        "proposedClubName": "E2E Astronomy Circle", "category": "ARTS",
+        "mission": "Observe the night sky together.",
+        "constitutionDocUrl": "https://example.org/constitution.pdf",
+        "advisorName": "Dr. Salma Hassan", "advisorEmail": "salma.hassan@zewailcity.edu.eg",
+    }
+    submitted = founder.post("/api/charters", json=charter)
+    assert submitted.status_code == 201
+    charter_id = submitted.get_json()["charter"]["charterID"]
+
+    revision = admin.post(f"/api/admin/charters/{charter_id}/revision",
+                          json={"feedbackNotes": "Expand the mission."})
+    assert revision.status_code == 200
+    resubmitted = founder.put(f"/api/charters/{charter_id}",
+                              json={**charter, "mission": "Monthly observation nights."})
+    assert resubmitted.get_json()["charter"]["status"] == "PENDING"
+
+    assert admin.post(f"/api/admin/charters/{charter_id}/approve").status_code == 200
+    club_id = _officer_club_id(founder)
+    assert founder.get(f"/api/clubs/{club_id}/proposals").status_code == 200
