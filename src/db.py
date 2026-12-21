@@ -86,7 +86,7 @@ def init_db(
             conn.executescript(schema_file.read())
 
         evolution_path = os.path.join(os.path.dirname(schema_path), "schema_v2_evolution.sql")
-        if os.path.exists(evolution_path):
+        if os.path.exists(evolution_path) and os.path.abspath(evolution_path) != os.path.abspath(schema_path):
             with open(evolution_path, "r", encoding="utf-8") as evolution_file:
                 conn.executescript(evolution_file.read())
 

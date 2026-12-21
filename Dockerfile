@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir -r src/requirements.txt
 
 COPY src/ ./src/
 
-COPY deployment/schema.sql deployment/seed.sql deployment/.env.example ./deployment/
+COPY deployment/schema.sql deployment/schema_v2_evolution.sql deployment/seed.sql deployment/.env.example ./deployment/
 
 RUN mkdir -p /app/uploads/avatars /app/uploads/banners /app/uploads/posters \
     && python -c "from src.db import init_db; init_db('/app/deployment/zewail_pulse.db', '/app/deployment/schema.sql', '/app/deployment/seed.sql')"

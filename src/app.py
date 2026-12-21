@@ -38,8 +38,9 @@ def _ensure_database_initialized(app: Flask) -> None:
         init_db(db_path=db_path, schema_path=schema_path, seed_path=seed_path)
     else:
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        init_db(db_path=db_path, schema_path=os.path.join(
-            project_root, "deployment", "schema_v2_evolution.sql"))
+        evolution_path = os.path.join(project_root, "deployment", "schema_v2_evolution.sql")
+        if os.path.exists(evolution_path):
+            init_db(db_path=db_path, schema_path=evolution_path)
 
 
 def _register_error_handlers(app: Flask) -> None:
