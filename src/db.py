@@ -85,6 +85,11 @@ def init_db(
         with open(schema_path, "r", encoding="utf-8") as schema_file:
             conn.executescript(schema_file.read())
 
+        evolution_path = os.path.join(os.path.dirname(schema_path), "schema_v2_evolution.sql")
+        if os.path.exists(evolution_path):
+            with open(evolution_path, "r", encoding="utf-8") as evolution_file:
+                conn.executescript(evolution_file.read())
+
         if seed_path and os.path.exists(seed_path):
             with open(seed_path, "r", encoding="utf-8") as seed_file:
                 conn.executescript(seed_file.read())

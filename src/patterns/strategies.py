@@ -1,6 +1,4 @@
 """Bonus 1D (B1D-03) & Bonus 2 (FR-25): Strategy Design Pattern.
-
-Implements the EventRecommendationStrategy family for FR-25 (Omar Ashraf),
 while keeping the VenueSlotStrategy slot open for Abdelrahman Rabee.
 """
 
@@ -215,13 +213,11 @@ __all__ = [
     "ClubAffinityStrategy",
     "PopularityStrategy",
     "EventRecommender",
+    "VenueSlotStrategy",
+    "EarliestOpenSlotStrategy",
+    "SameTimeNextDaysStrategy",
+    "get_venue_slot_strategy",
 ]
-
-# =========================================================================
-# [B1D-03 — Abdelrahman Rabee (202400911)] Venue Slot Suggestion Strategies:
-# Implement VenueSlotStrategy(ABC), EarliestOpenSlotStrategy, SameTimeNextDaysStrategy
-# for FR-16 Venue Conflict Engine here and export them in __all__.
-# =========================================================================
 
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
@@ -236,11 +232,17 @@ def _hhmm(total_minutes):
     return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
 
 
+def _require_positive(duration_mins):
+    if duration_mins <= 0:
+        raise ValueError("duration_mins must be greater than 0.")
+
+
 def _overlaps(busy_slots, start, end):
     return any(b_start < end and b_end > start for b_start, b_end in busy_slots)
 
 
-# ===================================================================== venue slots
+# venue slots #
+
 class VenueSlotStrategy(ABC):
     """Policy for proposing alternative slots when the requested one is taken."""
 
@@ -266,6 +268,7 @@ class EarliestOpenSlotStrategy(VenueSlotStrategy):
     def suggest(self, venue_id, date, duration_mins, busy_slots, *,
                 requested_start=None, busy_provider=None, max_suggestions=5,
                 open_min=OPEN_MINUTES, close_min=CLOSE_MINUTES):
+        _require_positive(duration_mins)
         busy = sorted(busy_slots)
         suggestions = []
         cursor = open_min
@@ -277,7 +280,7 @@ class EarliestOpenSlotStrategy(VenueSlotStrategy):
                     clash_end = b_end if clash_end is None else max(clash_end, b_end)
             if clash_end is None:
                 suggestions.append({"startTime": _hhmm(cursor), "endTime": _hhmm(slot_end)})
-                cursor = slot_end  # suggestions never overlap each other
+                cursor = slot_end  
             else:
                 aligned = ((clash_end + SLOT_STEP_MINUTES - 1) // SLOT_STEP_MINUTES) * SLOT_STEP_MINUTES
                 cursor = max(cursor + SLOT_STEP_MINUTES, aligned)
@@ -292,8 +295,8 @@ class SameTimeNextDaysStrategy(VenueSlotStrategy):
     def suggest(self, venue_id, date, duration_mins, busy_slots, *,
                 requested_start=None, busy_provider=None, max_suggestions=5,
                 open_min=OPEN_MINUTES, close_min=CLOSE_MINUTES):
+        _require_positive(duration_mins)
         if requested_start is None or busy_provider is None:
-            # nothing to anchor on -> degrade gracefully to the default policy
             return EarliestOpenSlotStrategy().suggest(
                 venue_id, date, duration_mins, busy_slots, max_suggestions=max_suggestions,
                 open_min=open_min, close_min=close_min)
@@ -331,3 +334,4 @@ def get_venue_slot_strategy(name=None):
         raise ValueError(
             "Unknown suggestion strategy. Use one of: " + ", ".join(sorted(VENUE_SLOT_STRATEGIES))
         )
+        

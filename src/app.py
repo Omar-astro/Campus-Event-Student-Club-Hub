@@ -36,6 +36,10 @@ def _ensure_database_initialized(app: Flask) -> None:
         schema_path = os.path.join(project_root, "deployment", "schema.sql")
         seed_path = os.path.join(project_root, "deployment", "seed.sql")
         init_db(db_path=db_path, schema_path=schema_path, seed_path=seed_path)
+    else:
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        init_db(db_path=db_path, schema_path=os.path.join(
+            project_root, "deployment", "schema_v2_evolution.sql"))
 
 
 def _register_error_handlers(app: Flask) -> None:
@@ -139,5 +143,3 @@ if __name__ == "__main__":
         port=port,
         debug=application.config.get("DEBUG", False),
     )
-
-

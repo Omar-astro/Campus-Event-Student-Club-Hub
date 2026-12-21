@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, request, session
 from src.models.bookmark import Bookmark
 from src.models.event import Event, EventNotFoundError
 from src.models.event_registration import (
@@ -160,6 +160,21 @@ def register_for_event(event_id: int):
         }
     ), 201
 
+def _notify_promoted(promoted, event_id):
+    """FR-21: email the promoted student. The seat is already committed, so never fail here."""
+    if not promoted or EmailService is None:
+        return
+    try:
+        title = Event.getById(event_id)["title"]
+        EmailService.get_adapter().send(
+            promoted["email"],
+            f"You got a seat: {title}",
+            f"A seat opened up and you are now registered for {title}.\n"
+            f"Your ticket code: {promoted['ticketCode']}",
+        )
+    except Exception:
+        current_app.logger.exception("Waitlist promotion email failed for event %s", event_id)
+
 @event_bp.delete("/<int:event_id>/register")
 def withdraw_from_event(event_id: int):
     student_id, auth_error = _get_authenticated_student()
@@ -172,6 +187,8 @@ def withdraw_from_event(event_id: int):
         return jsonify({"error": "Event not found."}), 404
     except RegistrationNotFoundError:
         return jsonify({"error": "No active registration found for this event."}), 404
+
+    _notify_promoted(result.get("promoted"), event_id)
 
     return jsonify(
         {

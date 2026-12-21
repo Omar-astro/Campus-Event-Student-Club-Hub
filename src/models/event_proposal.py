@@ -1,10 +1,14 @@
+import json
 from datetime import datetime, timezone
-from src.db import get_db_connection, write_transaction
 from src.models.audit_log import AuditLog
 from src.models.event import Event
 from src.models.venue import Venue
+from src.patterns.strategies import get_venue_slot_strategy
 
 VALID_STATUSES = {"PENDING", "APPROVED", "REJECTED", "WITHDRAWN"}
+from src.repositories.event_repository import EventProposalRepository
+
+_proposals = EventProposalRepository()
 
 
 class VenueConflictError(Exception):
@@ -31,20 +35,7 @@ class ProposalNotFoundError(LookupError):
 
 
 class EventProposal:
-    _SELECT = """
-        SELECT p.proposalID, p.club_id, c.name AS clubName,
-               p.venue_id, v.buildingName, v.roomNumber, v.seatingCapacity,
-               p.admin_id, p.event_id, p.title, p.description, p.category,
-               p.requestedDate, p.startTime, p.endTime, p.expectedAttendance,
-               p.status, p.adminFeedback, p.submittedAt
-        FROM EventProposal p
-        JOIN Venue v ON v.venueID = p.venue_id
-        JOIN Club c ON c.clubID = p.club_id
-    """
 
-    @staticmethod
-    def _row_to_dict(row):
-        return dict(row) if row is not None else None
 
     @staticmethod
     def _clean_text(value, field, max_len=None, required=True):
@@ -68,32 +59,21 @@ class EventProposal:
         except ValueError:
             raise ValueError("requested_date must be in YYYY-MM-DD format")
 
+
     @staticmethod
-    def _fetch(conn, proposal_id):
-        return conn.execute(
-            EventProposal._SELECT + " WHERE p.proposalID = ?", (proposal_id,)
-        ).fetchone()
+    def _require_pending(row):
+        if row is None:
+            raise ProposalNotFoundError("Proposal not found")
+        if row["status"] != "PENDING":
+            raise ConflictError("Proposal has already been decided")
 
     @staticmethod
     def getById(proposal_id):
-        conn = get_db_connection()
-        try:
-            return EventProposal._row_to_dict(EventProposal._fetch(conn, proposal_id))
-        finally:
-            conn.close()
+        return _proposals.get_by_id(proposal_id)
 
     @staticmethod
     def listByClub(club_id):
-        conn = get_db_connection()
-        try:
-            rows = conn.execute(
-                EventProposal._SELECT
-                + " WHERE p.club_id = ? ORDER BY p.submittedAt DESC, p.proposalID DESC",
-                (club_id,),
-            ).fetchall()
-            return [EventProposal._row_to_dict(r) for r in rows]
-        finally:
-            conn.close()
+        return _proposals.list_by_club(club_id)
 
     @staticmethod
     def listPending(status=None):
@@ -101,29 +81,13 @@ class EventProposal:
         status = (status or "PENDING").upper()
         if status not in VALID_STATUSES:
             raise ValueError("Invalid proposal status")
-        conn = get_db_connection()
-        try:
-            rows = conn.execute(
-                EventProposal._SELECT
-                + " WHERE p.status = ? ORDER BY p.submittedAt, p.proposalID",
-                (status,),
-            ).fetchall()
-            return [EventProposal._row_to_dict(r) for r in rows]
-        finally:
-            conn.close()
+        return _proposals.list_by_status(status)
 
     @staticmethod
-    def submit(
-        club_id,
-        venue_id,
-        title,
-        description,
-        category,
-        requested_date,
-        start_time,
-        end_time,
-        expected_attendance,
-    ):
+    def _validate_fields(venue_id, title, description, category, requested_date,
+                         start_time, end_time, expected_attendance, suggestion_strategy):
+        """Shared by submit() and editAndResubmit(); returns the cleaned values."""
+        get_venue_slot_strategy(suggestion_strategy)  
         title = EventProposal._clean_text(title, "title", 120)
         description = EventProposal._clean_text(description, "description", required=False)
         category = EventProposal._clean_text(category, "category", 40, required=False)
@@ -144,14 +108,81 @@ class EventProposal:
             raise ValueError("Expected attendance must be a positive integer")
 
         Venue.checkCapacity(venue_id, expected_attendance)
+        return title, description, category, requested_date, start_time, end_time
 
-        with write_transaction() as conn:
-            club = conn.execute(
-                "SELECT clubID FROM Club WHERE clubID = ?", (club_id,)
-            ).fetchone()
-            if club is None:
+    @staticmethod
+    def editAndResubmit(proposal_id, club_id, changes, suggestion_strategy=None):
+        """FR-23: edit a PENDING, REJECTED or WITHDRAWN proposal in place and re-queue it."""
+        with _proposals.transaction() as conn:
+            old = _proposals.get_by_id(proposal_id, conn=conn)
+            if old is None or old["club_id"] != club_id:
+                raise ProposalNotFoundError("Proposal not found")
+            if old["status"] == "APPROVED":
+                raise ConflictError("An approved proposal can no longer be edited")
+
+            data = {**old, **changes}
+            venue_id = data["venue_id"]
+            attendance = data["expectedAttendance"]
+            (title, description, category, date,
+             start, end) = EventProposal._validate_fields(
+                venue_id, data["title"], data["description"], data["category"],
+                data["requestedDate"], data["startTime"], data["endTime"],
+                attendance, suggestion_strategy)
+
+            available, conflicts = Venue.isAvailable(
+                venue_id, date, start, end, exclude_proposal_id=proposal_id, conn=conn)
+            if not available:
+                slots = Venue.suggestOpenSlots(
+                    venue_id, date,
+                    duration_minutes=Venue._to_minutes(end) - Venue._to_minutes(start),
+                    conn=conn, strategy=suggestion_strategy, requested_start=start,
+                    exclude_proposal_id=proposal_id)
+                raise VenueConflictError(conflicts, slots)
+
+            _proposals.add_revision(
+                proposal_id, old["status"], json.dumps(old), old["adminFeedback"], conn)
+            _proposals.resubmit(
+                proposal_id,
+                (venue_id, title, description, category, date, start, end, attendance),
+                conn)
+        return EventProposal.getById(proposal_id)
+
+    @staticmethod
+    def listRevisions(proposal_id, club_id):
+        proposal = _proposals.get_by_id(proposal_id)
+        if proposal is None or proposal["club_id"] != club_id:
+            raise ProposalNotFoundError("Proposal not found")
+        revisions = _proposals.list_revisions(proposal_id)
+        for revision in revisions:
+            revision["previousSnapshot"] = json.loads(revision["previousSnapshot"])
+        return revisions
+
+    @staticmethod
+    def revisionCounts(club_id):
+        return _proposals.count_revisions_by_club(club_id)
+
+    @staticmethod
+    def submit(
+        club_id,
+        venue_id,
+        title,
+        description,
+        category,
+        requested_date,
+        start_time,
+        end_time,
+        expected_attendance,
+        suggestion_strategy=None,
+    ):
+        (title, description, category, requested_date,
+         start_time, end_time) = EventProposal._validate_fields(
+            venue_id, title, description, category, requested_date,
+            start_time, end_time, expected_attendance, suggestion_strategy)
+        start_min, end_min = Venue._to_minutes(start_time), Venue._to_minutes(end_time)
+
+        def check(conn):
+            if not _proposals.club_exists(club_id, conn=conn):
                 raise ValueError("Club not found")
-
             available, conflicts = Venue.isAvailable(
                 venue_id, requested_date, start_time, end_time, conn=conn
             )
@@ -161,66 +192,38 @@ class EventProposal:
                     requested_date,
                     duration_minutes=end_min - start_min,
                     conn=conn,
+                    strategy=suggestion_strategy,
+                    requested_start=start_time,
                 )
                 raise VenueConflictError(conflicts, slots)
 
-            cursor = conn.execute(
-                """
-                INSERT INTO EventProposal
-                    (club_id, venue_id, title, description, category, requestedDate,
-                     startTime, endTime, expectedAttendance, status, submittedAt)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
-                """,
-                (
-                    club_id, venue_id, title, description, category, requested_date,
-                    start_time, end_time, expected_attendance,
-                    datetime.now(timezone.utc).isoformat(),
-                ),
-            )
-            proposal_id = cursor.lastrowid
-
+        proposal_id = _proposals.insert_with_hold(
+            (club_id, venue_id, title, description, category, requested_date,
+             start_time, end_time, expected_attendance),
+            check,
+        )
         return EventProposal.getById(proposal_id)
 
     @staticmethod
     def withdraw(proposal_id, club_id):
         """Withdraw a PENDING proposal, releasing the provisional venue hold."""
-        with write_transaction() as conn:
-            row = EventProposal._fetch(conn, proposal_id)
+        def check(row):
             if row is None or row["club_id"] != club_id:
                 raise ProposalNotFoundError("Proposal not found")
             if row["status"] != "PENDING":
                 raise ConflictError("Proposal has already been reviewed or withdrawn")
-            conn.execute(
-                "UPDATE EventProposal SET status = 'WITHDRAWN' WHERE proposalID = ?",
-                (proposal_id,),
-            )
-        return EventProposal.getById(proposal_id)
 
-    # [B2-03 / FR-23] Optional BONUS 2 Slot (branch bonus/req-evolution — Abdelrahman):
-    # Implement EventProposal.update_or_resubmit(proposal_id, club_id, venue_id, title,
-    # description, category, requested_date, start_time, end_time, expected_attendance):
-    #   - Only allow PENDING, REJECTED, or WITHDRAWN (raise ConflictError if APPROVED).
-    #   - Validate fields + Venue.checkCapacity() + Venue.isAvailable(..., exclude_proposal_id=proposal_id).
-    #   - Update columns, reset status = 'PENDING', clear admin_id = NULL & adminFeedback = NULL.
+        _proposals.withdraw(proposal_id, check)
+        return EventProposal.getById(proposal_id)
 
     @staticmethod
     def approve(proposal_id, admin_id, admin_user_id, ip_address=None):
         """FR-17: approve a PENDING proposal and create the Event atomically."""
-        with write_transaction() as conn:
-            row = EventProposal._fetch(conn, proposal_id)
-            if row is None:
-                raise ProposalNotFoundError("Proposal not found")
-            if row["status"] != "PENDING":
-                raise ConflictError("Proposal has already been decided")
-            proposal = dict(row)
-
-            capacity = conn.execute(
-                "SELECT seatingCapacity FROM Venue WHERE venueID = ?",
-                (proposal["venue_id"],),
-            ).fetchone()
-            if capacity is None or proposal["expectedAttendance"] > capacity["seatingCapacity"]:
+        def check(conn, proposal):
+            EventProposal._require_pending(proposal)
+            venue = Venue.getById(proposal["venue_id"])
+            if venue is None or proposal["expectedAttendance"] > venue.seatingCapacity:
                 raise ValueError("Requested capacity exceeds venue seating capacity")
-
             _, conflicts = Venue.isAvailable(
                 proposal["venue_id"],
                 proposal["requestedDate"],
@@ -233,16 +236,7 @@ class EventProposal:
             if event_conflicts:
                 raise VenueConflictError(event_conflicts, [])
 
-            event_id = Event.createFromProposal(conn, proposal)
-
-            conn.execute(
-                """
-                UPDATE EventProposal
-                SET status = 'APPROVED', admin_id = ?, event_id = ?
-                WHERE proposalID = ?
-                """,
-                (admin_id, event_id, proposal_id),
-            )
+        def audit(conn, proposal, event_id):
             AuditLog.record(
                 admin_user_id,
                 "PROPOSAL_APPROVED",
@@ -252,6 +246,8 @@ class EventProposal:
                 conn=conn,
             )
 
+        event_id = _proposals.approve_and_commit_event(
+            proposal_id, admin_id, check, Event.createFromProposal, audit)
         return {
             "proposal": EventProposal.getById(proposal_id),
             "event": Event.getById(event_id),
@@ -261,20 +257,8 @@ class EventProposal:
     def reject(proposal_id, admin_id, admin_user_id, feedback, ip_address=None):
         """FR-17: reject a PENDING proposal (feedback mandatory), releasing the hold."""
         feedback = EventProposal._clean_text(feedback, "feedback")
-        with write_transaction() as conn:
-            row = EventProposal._fetch(conn, proposal_id)
-            if row is None:
-                raise ProposalNotFoundError("Proposal not found")
-            if row["status"] != "PENDING":
-                raise ConflictError("Proposal has already been decided")
-            conn.execute(
-                """
-                UPDATE EventProposal
-                SET status = 'REJECTED', admin_id = ?, adminFeedback = ?
-                WHERE proposalID = ?
-                """,
-                (admin_id, feedback, proposal_id),
-            )
+
+        def audit(conn):
             AuditLog.record(
                 admin_user_id,
                 "PROPOSAL_REJECTED",
@@ -283,4 +267,7 @@ class EventProposal:
                 ip_address=ip_address,
                 conn=conn,
             )
+
+        _proposals.reject_with_feedback(
+            proposal_id, admin_id, feedback, EventProposal._require_pending, audit)
         return EventProposal.getById(proposal_id)

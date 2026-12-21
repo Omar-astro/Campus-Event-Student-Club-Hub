@@ -98,3 +98,35 @@
  * - FR-23 (proposals.html / proposals.js): Edit & Resubmit PENDING/REJECTED/WITHDRAWN proposals.
  * - FR-24 (club-portal.html): Budget spending categories & threshold alert banner.
  * ========================================================================= */
+
+/* FR-21 (Abdelrahman Rabee): waitlist button and queue position on event-details.html */
+
+document.addEventListener("event-details:rendered", async ({ detail: event }) => {
+  const button = document.getElementById("waitlistBtn");
+  if (!button) return;
+  button.classList.add("hidden");
+  if (event.isRegistered || event.capacityStatus !== "Full") return;
+
+  const url = `/api/events/${encodeURIComponent(event.eventID)}/waitlist`;
+  const show = (position) => {
+    button.textContent = position ? `Leave Waitlist (you are #${position})` : "Join Waitlist";
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const data = await window.apiRequest(url, { method: position ? "DELETE" : "POST" });
+        show(data.position);
+      } catch (err) {
+        window.showToast("Waitlist", err.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    };
+    button.classList.remove("hidden");
+  };
+
+  try {
+    show((await window.apiRequest(url)).position);
+  } catch (err) {
+
+  }
+});
